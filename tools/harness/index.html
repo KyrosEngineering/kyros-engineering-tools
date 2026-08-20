@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wire Harness Designer — Kyros Engineering</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#1a1a1a;--surface:#222;--surface2:#2a2a2a;--surface3:#333;
+  --accent:#E53935;--accent-dark:#C62828;--accent-light:#EF5350;
+  --text:#e0e0e0;--text-dim:#999;--text-bright:#fff;
+  --border:#333;--input-bg:#2a2a2a;--card-bg:#252525;--header-bg:#111;
+  --canvas-bg:#1e1e1e;--grid-color:#333;--axis-color:#555;
+  --crosshair-bg:rgba(30,30,30,.95);--scrollbar-track:#222;--scrollbar-thumb:#555;
+  --logo-filter:brightness(0) invert(1);--tab-active-text:#fff;--btn-active-text:#fff;
+  --mag-color:#42a5f5;--phase-color:#ef5350;--step-color:#66bb6a;--gd-color:#ab47bc;
+  --red:#E53935;--green:#66bb6a;--blue:#42a5f5;--purple:#ab47bc;--cyan:#26c6da;--orange:#ffa726;
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --heading:'Montserrat','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --md-err:#f44336;--md-ok:#4caf50;--md-warn:#ff9800;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* Header */
+.app-bar{background:var(--header-bg);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.app-bar .header-left{display:flex;align-items:center;gap:16px}
+.header-logo img{height:28px;display:block;filter:var(--logo-filter)}
+.header-divider{width:1px;height:24px;background:var(--border)}
+.app-bar h1{font-size:18px;font-weight:600;color:var(--text-bright);font-family:var(--heading)}
+.app-bar .header-right{display:flex;align-items:center;gap:16px;margin-left:auto}
+.app-bar .header-right a{font-size:10px;color:var(--accent);text-decoration:none;text-transform:uppercase;letter-spacing:2px;font-weight:600;transition:.2s}
+.app-bar .header-right a:hover{color:var(--accent-light)}
+
+/* Theme Picker */
+.theme-picker{position:relative}
+.theme-btn{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text-dim);font-family:var(--font);font-size:11px;cursor:pointer;transition:.2s;white-space:nowrap}
+.theme-btn:hover{border-color:var(--accent);color:var(--text)}
+.theme-btn svg{width:14px;height:14px;opacity:.7}
+.theme-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.theme-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:180px;padding:4px;z-index:100;display:none}
+.theme-menu.open{display:block}
+.theme-option{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--text-dim);transition:.15s;border:none;background:none;width:100%;font-family:var(--font);text-align:left}
+.theme-option:hover{background:var(--surface2);color:var(--text)}
+.theme-option.active{color:var(--accent);font-weight:600}
+.theme-option .swatch{display:flex;gap:2px;flex-shrink:0}
+.theme-option .swatch span{width:10px;height:10px;border-radius:2px;border:1px solid rgba(128,128,128,.3)}
+
+/* Footer */
+.site-footer{text-align:center;padding:24px;font-size:12px;color:var(--text-dim);background:var(--header-bg);border-top:1px solid var(--border)}
+.site-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.site-footer a:hover{color:var(--accent-light)}
+
+/* Layout */
+.container{max-width:1400px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:16px}
+.card h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card h3 .material-icons-round{font-size:20px;color:var(--accent)}
+label{display:block;font-size:13px;font-weight:500;color:var(--text-dim);margin-bottom:4px}
+select,input{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:inherit;font-size:13px;width:100%}
+select:focus,input:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:end;margin-bottom:8px;flex-wrap:wrap}
+.row>div{flex:1;min-width:100px}
+.btn{padding:10px 20px;border-radius:10px;border:none;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s}
+.btn-primary{background:var(--accent);color:var(--btn-active-text)}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px}
+.btn-danger{background:var(--md-err);color:var(--btn-active-text)}
+.btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+/* Connector cards */
+.conn-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;position:relative}
+.conn-card .ref{font-weight:600;color:var(--accent);font-size:15px}
+.conn-card .desc{font-size:13px;color:var(--text-dim)}
+.conn-card .remove{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--md-err);cursor:pointer;font-size:18px}
+/* Wire table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px;font-size:11px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)}
+td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.color-dot{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:4px;border:1px solid rgba(255,255,255,0.2)}
+/* BOM */
+.total-row{font-weight:700;color:var(--accent);font-size:16px;padding:12px 0;border-top:2px solid var(--accent)}
+.empty{text-align:center;padding:30px;color:var(--text-dim);font-style:italic}
+</style>
+<!-- Google Analytics (GA4) -->
+<script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head>
+<body>
+<div class="app-bar">
+  <div class="header-left">
+    <div class="header-logo"><img src="https://kyrosengineering.com/kyros-logo-black.png" alt="Kyros Engineering"></div>
+    <div class="header-divider"></div>
+    <h1>Wire Harness Designer</h1>
+  </div>
+  <div class="header-right">
+    <div class="theme-picker">
+      <button class="theme-btn" onclick="toggleThemeMenu()" id="themeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span id="themeName">Kyros Noir</span>
+      </button>
+      <div class="theme-menu" id="themeMenu"></div>
+    </div>
+    <a href="https://kyrosengineering.com" target="_blank">kyrosengineering.com</a>
+  </div>
+</div>
+<div class="container">
+<div class="grid">
+  <!-- Left: Design -->
+  <div>
+    <div class="card">
+      <h3><span class="material-icons-round">power</span> Connectors</h3>
+      <div class="row">
+        <div style="flex:2"><label>Connector Type</label><select id="conn-type"></select></div>
+        <div><label>Reference</label><input id="conn-ref" placeholder="J1"></div>
+        <div><label>Label</label><input id="conn-label" placeholder="Main Board"></div>
+        <div style="flex:0"><button class="btn btn-primary btn-sm" onclick="addConnector()" style="margin-top:18px"><span class="material-icons-round" style="font-size:16px">add</span> Add</button></div>
+      </div>
+      <div id="connectors-list"><div class="empty">No connectors added yet</div></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="material-icons-round">timeline</span> Wires</h3>
+      <div class="row">
+        <div><label>From</label><select id="wire-from"></select></div>
+        <div><label>Pin #</label><input id="wire-from-pin" type="number" value="1" min="1"></div>
+        <div><label>To</label><select id="wire-to"></select></div>
+        <div><label>Pin #</label><input id="wire-to-pin" type="number" value="1" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>Signal Name</label><input id="wire-signal" placeholder="VCC_3V3"></div>
+        <div><label>AWG</label><select id="wire-awg"></select></div>
+        <div><label>Color</label><select id="wire-color"></select></div>
+        <div><label>Length (mm)</label><input id="wire-length" type="number" value="150" min="10"></div>
+        <div style="flex:0"><button class="btn btn-primary btn-sm" onclick="addWire()" style="margin-top:18px"><span class="material-icons-round" style="font-size:16px">add</span></button></div>
+      </div>
+      <div id="wires-list"><div class="empty">No wires added yet</div></div>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="generateBOM()" style="flex:1;justify-content:center">
+        <span class="material-icons-round">receipt_long</span> Generate BOM & Pinout
+      </button>
+      <button class="btn btn-secondary" onclick="loadExample()">
+        <span class="material-icons-round">science</span> Load Example
+      </button>
+    </div>
+  </div>
+
+  <!-- Right: Results -->
+  <div>
+    <div class="card">
+      <h3><span class="material-icons-round">table_chart</span> Pinout Table</h3>
+      <div id="pinout-result"><div class="empty">Add connectors and wires, then generate</div></div>
+    </div>
+    <div class="card">
+      <h3><span class="material-icons-round">receipt_long</span> Wire BOM</h3>
+      <div id="bom-result"><div class="empty">Generate BOM to see results</div></div>
+    </div>
+    <div style="display:flex;gap:8px" id="export-btns" hidden>
+      <button class="btn btn-secondary" onclick="exportCSV('bom')" style="flex:1;justify-content:center">
+        <span class="material-icons-round">download</span> Export BOM CSV
+      </button>
+      <button class="btn btn-secondary" onclick="exportCSV('pinout')" style="flex:1;justify-content:center">
+        <span class="material-icons-round">download</span> Export Pinout CSV
+      </button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════
+   KYROS THEME ENGINE (modular — copy to any Kyros app)
+   ═══════════════════════════════════════════════════════════════ */
+const KYROS_THEMES = {
+  'kyros-noir': {
+    name: 'Kyros Noir', dark: true,
+    colors: { bg:'#1a1a1a', surface:'#222', surface2:'#2a2a2a', surface3:'#333',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#e0e0e0', 'text-dim':'#999', 'text-bright':'#fff',
+      red:'#E53935', green:'#66bb6a', blue:'#42a5f5', purple:'#ab47bc', cyan:'#26c6da', orange:'#ffa726',
+      border:'#333', 'input-bg':'#2a2a2a', 'card-bg':'#252525', 'header-bg':'#111',
+      'canvas-bg':'#1e1e1e', 'grid-color':'#333', 'axis-color':'#555',
+      'crosshair-bg':'rgba(30,30,30,.95)', 'scrollbar-track':'#222', 'scrollbar-thumb':'#555',
+      'mag-color':'#42a5f5', 'phase-color':'#ef5350', 'step-color':'#66bb6a', 'gd-color':'#ab47bc',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#1a1a1a','#E53935','#42a5f5']
+  },
+  'kyros-light': {
+    name: 'Kyros Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f5f5f5', surface2:'#eee', surface3:'#e0e0e0',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#1a1a1a', 'text-dim':'#666', 'text-bright':'#1a1a1a',
+      red:'#E53935', green:'#2e7d32', blue:'#1565c0', purple:'#6a1b9a', cyan:'#00838f', orange:'#e65100',
+      border:'#ddd', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#fff',
+      'canvas-bg':'#fff', 'grid-color':'#e0e0e0', 'axis-color':'#999',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#ccc',
+      'mag-color':'#1565c0', 'phase-color':'#E53935', 'step-color':'#2e7d32', 'gd-color':'#6a1b9a',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#E53935','#1565c0']
+  },
+  'monokai': {
+    name: 'Monokai', dark: true,
+    colors: { bg:'#272822', surface:'#2e2e28', surface2:'#3e3d32', surface3:'#49483e',
+      accent:'#f92672', 'accent-dark':'#d81b60', 'accent-light':'#ff4081',
+      text:'#f8f8f2', 'text-dim':'#75715e', 'text-bright':'#f8f8f2',
+      red:'#f92672', green:'#a6e22e', blue:'#66d9ef', purple:'#ae81ff', cyan:'#66d9ef', orange:'#fd971f',
+      border:'#49483e', 'input-bg':'#3e3d32', 'card-bg':'#2e2e28', 'header-bg':'#1e1e19',
+      'canvas-bg':'#272822', 'grid-color':'#3e3d32', 'axis-color':'#75715e',
+      'crosshair-bg':'rgba(39,40,34,.95)', 'scrollbar-track':'#2e2e28', 'scrollbar-thumb':'#75715e',
+      'mag-color':'#66d9ef', 'phase-color':'#f92672', 'step-color':'#a6e22e', 'gd-color':'#ae81ff',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#272822','#f92672','#a6e22e']
+  },
+  'dracula': {
+    name: 'Dracula', dark: true,
+    colors: { bg:'#282a36', surface:'#2c2e3a', surface2:'#343746', surface3:'#44475a',
+      accent:'#bd93f9', 'accent-dark':'#9b6dff', 'accent-light':'#d4b8ff',
+      text:'#f8f8f2', 'text-dim':'#6272a4', 'text-bright':'#f8f8f2',
+      red:'#ff5555', green:'#50fa7b', blue:'#8be9fd', purple:'#bd93f9', cyan:'#8be9fd', orange:'#ffb86c',
+      border:'#44475a', 'input-bg':'#343746', 'card-bg':'#2c2e3a', 'header-bg':'#21222c',
+      'canvas-bg':'#282a36', 'grid-color':'#44475a', 'axis-color':'#6272a4',
+      'crosshair-bg':'rgba(40,42,54,.95)', 'scrollbar-track':'#2c2e3a', 'scrollbar-thumb':'#6272a4',
+      'mag-color':'#8be9fd', 'phase-color':'#ff5555', 'step-color':'#50fa7b', 'gd-color':'#bd93f9',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#282a36' },
+    swatches: ['#282a36','#bd93f9','#50fa7b']
+  },
+  'solarized': {
+    name: 'Solarized Dark', dark: true,
+    colors: { bg:'#002b36', surface:'#073642', surface2:'#0a4050', surface3:'#1a5566',
+      accent:'#cb4b16', 'accent-dark':'#b33e0e', 'accent-light':'#e06030',
+      text:'#839496', 'text-dim':'#586e75', 'text-bright':'#eee8d5',
+      red:'#dc322f', green:'#859900', blue:'#268bd2', purple:'#6c71c4', cyan:'#2aa198', orange:'#cb4b16',
+      border:'#073642', 'input-bg':'#073642', 'card-bg':'#073642', 'header-bg':'#001e28',
+      'canvas-bg':'#002b36', 'grid-color':'#073642', 'axis-color':'#586e75',
+      'crosshair-bg':'rgba(0,43,54,.95)', 'scrollbar-track':'#073642', 'scrollbar-thumb':'#586e75',
+      'mag-color':'#268bd2', 'phase-color':'#dc322f', 'step-color':'#859900', 'gd-color':'#6c71c4',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fdf6e3', 'btn-active-text':'#fdf6e3' },
+    swatches: ['#002b36','#cb4b16','#268bd2']
+  },
+  'nord': {
+    name: 'Nord', dark: true,
+    colors: { bg:'#2e3440', surface:'#3b4252', surface2:'#434c5e', surface3:'#4c566a',
+      accent:'#88c0d0', 'accent-dark':'#6ba8bb', 'accent-light':'#a3d4e0',
+      text:'#d8dee9', 'text-dim':'#7b88a1', 'text-bright':'#eceff4',
+      red:'#bf616a', green:'#a3be8c', blue:'#81a1c1', purple:'#b48ead', cyan:'#88c0d0', orange:'#d08770',
+      border:'#3b4252', 'input-bg':'#3b4252', 'card-bg':'#3b4252', 'header-bg':'#242933',
+      'canvas-bg':'#2e3440', 'grid-color':'#3b4252', 'axis-color':'#4c566a',
+      'crosshair-bg':'rgba(46,52,64,.95)', 'scrollbar-track':'#3b4252', 'scrollbar-thumb':'#4c566a',
+      'mag-color':'#81a1c1', 'phase-color':'#bf616a', 'step-color':'#a3be8c', 'gd-color':'#b48ead',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#2e3440', 'btn-active-text':'#2e3440' },
+    swatches: ['#2e3440','#88c0d0','#a3be8c']
+  },
+  'github-light': {
+    name: 'GitHub Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f6f8fa', surface2:'#ebedf0', surface3:'#d8dce0',
+      accent:'#0969da', 'accent-dark':'#0550ae', 'accent-light':'#218bff',
+      text:'#1f2328', 'text-dim':'#656d76', 'text-bright':'#1f2328',
+      red:'#cf222e', green:'#1a7f37', blue:'#0969da', purple:'#8250df', cyan:'#0e7c86', orange:'#bf5700',
+      border:'#d1d9e0', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#f6f8fa',
+      'canvas-bg':'#fff', 'grid-color':'#e8ebee', 'axis-color':'#adb5bd',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#c5c5c5',
+      'mag-color':'#0969da', 'phase-color':'#cf222e', 'step-color':'#1a7f37', 'gd-color':'#8250df',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#0969da','#1a7f37']
+  }
+};
+
+function applyTheme(themeId) {
+  const theme = KYROS_THEMES[themeId];
+  if (!theme) return;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(theme.colors)) root.style.setProperty('--' + k, v);
+  localStorage.setItem('kyros-theme', themeId);
+  document.getElementById('themeName').textContent = theme.name;
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === themeId);
+  });
+}
+
+function getCanvasColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--canvas-bg').trim(),
+    grid: s.getPropertyValue('--grid-color').trim(),
+    axis: s.getPropertyValue('--axis-color').trim(),
+    mag: s.getPropertyValue('--mag-color').trim(),
+    phase: s.getPropertyValue('--phase-color').trim(),
+    step: s.getPropertyValue('--step-color').trim(),
+    gd: s.getPropertyValue('--gd-color').trim(),
+    accent: s.getPropertyValue('--accent').trim(),
+    text: s.getPropertyValue('--text').trim(),
+    textDim: s.getPropertyValue('--text-dim').trim(),
+  };
+}
+
+function buildThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.innerHTML = '';
+  for (const [id, theme] of Object.entries(KYROS_THEMES)) {
+    const btn = document.createElement('button');
+    btn.className = 'theme-option';
+    btn.dataset.theme = id;
+    const swatchHtml = theme.swatches.map(c => '<span style="background:'+c+'"></span>').join('');
+    btn.innerHTML = '<div class="swatch">'+swatchHtml+'</div>' + theme.name;
+    btn.onclick = () => { applyTheme(id); toggleThemeMenu(); };
+    menu.appendChild(btn);
+  }
+}
+
+function toggleThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.theme-picker')) {
+    document.getElementById('themeMenu').classList.remove('open');
+  }
+});
+
+(function initTheme() {
+  buildThemeMenu();
+  const saved = localStorage.getItem('kyros-theme') || 'kyros-noir';
+  applyTheme(saved);
+})();
+
+/* ═══════════════════════════════════════════════════════════════ */
+
+let connLib=[], wireGauges=[], wireColors=[];
+let connectors=[], wires=[];
+let connIdCounter=1, wireIdCounter=1;
+
+const colorMap={Red:'#e53935',Black:'#424242',White:'#eeeeee',Green:'#43a047',Blue:'#1e88e5',Yellow:'#fdd835',Orange:'#fb8c00',Brown:'#6d4c41',Purple:'#8e24aa',Gray:'#757575',Pink:'#ec407a'};
+
+async function init(){
+  [connLib,wireGauges,wireColors]=await Promise.all([
+    fetch('api/connectors').then(r=>r.json()),
+    fetch('api/wire-gauges').then(r=>r.json()),
+    fetch('api/wire-colors').then(r=>r.json()),
+  ]);
+  const cs=document.getElementById('conn-type');
+  connLib.forEach(c=>cs.innerHTML+=`<option value="${c.id}">${c.name} (${c.pins}p, ${c.pitch_mm}mm)</option>`);
+  const ws=document.getElementById('wire-awg');
+  wireGauges.forEach(g=>ws.innerHTML+=`<option value="${g.awg}" ${g.awg===24?'selected':''}>${g.awg} AWG (${g.max_current_a}A max)</option>`);
+  const wc=document.getElementById('wire-color');
+  wireColors.forEach(c=>wc.innerHTML+=`<option value="${c}">${c}</option>`);
+}
+
+function addConnector(){
+  const type=document.getElementById('conn-type').value;
+  const ref=document.getElementById('conn-ref').value||`J${connIdCounter}`;
+  const label=document.getElementById('conn-label').value||'';
+  const lib=connLib.find(c=>c.id===type);
+  connectors.push({id:connIdCounter++, type, ref, label, pins:lib?lib.pins:1, lib});
+  document.getElementById('conn-ref').value=`J${connIdCounter}`;
+  document.getElementById('conn-label').value='';
+  renderConnectors();
+  updateWireSelects();
+}
+
+function removeConnector(id){
+  connectors=connectors.filter(c=>c.id!==id);
+  wires=wires.filter(w=>!w.from_conn.startsWith(`[${id}]`)&&!w.to_conn.startsWith(`[${id}]`));
+  renderConnectors(); renderWires(); updateWireSelects();
+}
+
+function renderConnectors(){
+  const div=document.getElementById('connectors-list');
+  if(!connectors.length){div.innerHTML='<div class="empty">No connectors added yet</div>';return;}
+  div.innerHTML=connectors.map(c=>`<div class="conn-card">
+    <button class="remove" onclick="removeConnector(${c.id})"><span class="material-icons-round">close</span></button>
+    <div class="ref">${c.ref} ${c.label?'— '+c.label:''}</div>
+    <div class="desc">${c.lib?c.lib.name:'Custom'} · ${c.pins} pins · ${c.lib?c.lib.type:''}</div>
+  </div>`).join('');
+}
+
+function updateWireSelects(){
+  ['wire-from','wire-to'].forEach(id=>{
+    const sel=document.getElementById(id);
+    sel.innerHTML=connectors.map(c=>`<option value="[${c.id}] ${c.ref}">${c.ref} (${c.lib?c.lib.name:'Custom'})</option>`).join('');
+  });
+}
+
+function addWire(){
+  if(!connectors.length)return;
+  wires.push({
+    id:wireIdCounter++,
+    ref:`W${wireIdCounter-1}`,
+    from_conn:document.getElementById('wire-from').value,
+    from_pin:document.getElementById('wire-from-pin').value,
+    to_conn:document.getElementById('wire-to').value,
+    to_pin:document.getElementById('wire-to-pin').value,
+    signal:document.getElementById('wire-signal').value||`SIG_${wireIdCounter-1}`,
+    awg:+document.getElementById('wire-awg').value,
+    color:document.getElementById('wire-color').value,
+    length_mm:+document.getElementById('wire-length').value,
+  });
+  document.getElementById('wire-signal').value='';
+  renderWires();
+}
+
+function removeWire(id){
+  wires=wires.filter(w=>w.id!==id);
+  renderWires();
+}
+
+function renderWires(){
+  const div=document.getElementById('wires-list');
+  if(!wires.length){div.innerHTML='<div class="empty">No wires added yet</div>';return;}
+  div.innerHTML=`<table><tr><th>Ref</th><th>Signal</th><th>From</th><th>To</th><th>AWG</th><th>Color</th><th>Len</th><th></th></tr>
+    ${wires.map(w=>`<tr>
+      <td>${w.ref}</td><td style="font-weight:600">${w.signal}</td>
+      <td>${w.from_conn.split('] ')[1]||w.from_conn}:${w.from_pin}</td>
+      <td>${w.to_conn.split('] ')[1]||w.to_conn}:${w.to_pin}</td>
+      <td>${w.awg}</td>
+      <td><span class="color-dot" style="background:${colorMap[w.color]||'#888'}"></span>${w.color}</td>
+      <td>${w.length_mm}mm</td>
+      <td><button class="btn-sm btn-danger" onclick="removeWire(${w.id})" style="padding:2px 6px;font-size:11px">✕</button></td>
+    </tr>`).join('')}</table>`;
+}
+
+async function generateBOM(){
+  const harness={
+    connectors:connectors.map(c=>({type:c.type,ref:c.ref,label:c.label})),
+    wires:wires.map(w=>({ref:w.ref,from_conn:w.from_conn.split('] ')[1]||w.from_conn,from_pin:w.from_pin,
+      to_conn:w.to_conn.split('] ')[1]||w.to_conn,to_pin:w.to_pin,signal:w.signal,awg:w.awg,color:w.color,length_mm:w.length_mm}))
+  };
+  const resp=await fetch('api/generate-bom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(harness)});
+  const data=await resp.json();
+  renderBOM(data);
+  renderPinout(data.pinout);
+  document.getElementById('export-btns').hidden=false;
+}
+
+function renderBOM(data){
+  const div=document.getElementById('bom-result');
+  if(!data.bom||!data.bom.length){div.innerHTML='<div class="empty">No items in BOM</div>';return;}
+  div.innerHTML=`<table><tr><th>#</th><th>Type</th><th>Ref</th><th>Description</th><th>Qty</th><th>Price</th></tr>
+    ${data.bom.map(b=>`<tr><td>${b.item}</td><td>${b.type}</td><td>${b.ref}</td><td>${b.description}</td><td>${b.qty}</td><td>$${b.unit_price.toFixed(3)}</td></tr>`).join('')}
+  </table><div class="total-row">Total: $${data.total_cost.toFixed(2)} · ${data.line_count} line items</div>`;
+}
+
+function renderPinout(pinout){
+  const div=document.getElementById('pinout-result');
+  if(!pinout||!pinout.length){div.innerHTML='<div class="empty">No pinout data</div>';return;}
+  div.innerHTML=`<table><tr><th>Wire</th><th>Signal</th><th>From</th><th>Pin</th><th>To</th><th>Pin</th><th>Color</th><th>AWG</th></tr>
+    ${pinout.map(p=>`<tr>
+      <td>${p.wire_ref}</td><td style="font-weight:600;color:var(--accent)">${p.signal_name}</td>
+      <td>${p.from_connector}</td><td>${p.from_pin}</td>
+      <td>${p.to_connector}</td><td>${p.to_pin}</td>
+      <td><span class="color-dot" style="background:${colorMap[p.color]||'#888'}"></span>${p.color}</td>
+      <td>${p.awg}</td>
+    </tr>`).join('')}</table>`;
+}
+
+async function exportCSV(type){
+  const harness={
+    connectors:connectors.map(c=>({type:c.type,ref:c.ref,label:c.label})),
+    wires:wires.map(w=>({ref:w.ref,from_conn:w.from_conn.split('] ')[1]||w.from_conn,from_pin:w.from_pin,
+      to_conn:w.to_conn.split('] ')[1]||w.to_conn,to_pin:w.to_pin,signal:w.signal,awg:w.awg,color:w.color,length_mm:w.length_mm}))
+  };
+  const resp=await fetch(`/api/export-${type}-csv`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(harness)});
+  const blob=await resp.blob();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`${type}_export.csv`;a.click();
+}
+
+function loadExample(){
+  connectors=[
+    {id:1,type:'jst_xh_4',ref:'J1',label:'Main Board',pins:4,lib:connLib.find(c=>c.id==='jst_xh_4')},
+    {id:2,type:'jst_xh_4',ref:'J2',label:'Sensor Board',pins:4,lib:connLib.find(c=>c.id==='jst_xh_4')},
+    {id:3,type:'jst_ph_2',ref:'J3',label:'Battery',pins:2,lib:connLib.find(c=>c.id==='jst_ph_2')},
+    {id:4,type:'molex_microfit_4',ref:'J4',label:'Motor Driver',pins:4,lib:connLib.find(c=>c.id==='molex_microfit_4')},
+  ];
+  connIdCounter=5;
+  wires=[
+    {id:1,ref:'W1',from_conn:'[1] J1',from_pin:'1',to_conn:'[2] J2',to_pin:'1',signal:'VCC_3V3',awg:24,color:'Red',length_mm:200},
+    {id:2,ref:'W2',from_conn:'[1] J1',from_pin:'2',to_conn:'[2] J2',to_pin:'2',signal:'GND',awg:24,color:'Black',length_mm:200},
+    {id:3,ref:'W3',from_conn:'[1] J1',from_pin:'3',to_conn:'[2] J2',to_pin:'3',signal:'SDA',awg:28,color:'Blue',length_mm:200},
+    {id:4,ref:'W4',from_conn:'[1] J1',from_pin:'4',to_conn:'[2] J2',to_pin:'4',signal:'SCL',awg:28,color:'Yellow',length_mm:200},
+    {id:5,ref:'W5',from_conn:'[3] J3',from_pin:'1',to_conn:'[1] J1',to_pin:'1',signal:'VBAT+',awg:20,color:'Red',length_mm:100},
+    {id:6,ref:'W6',from_conn:'[3] J3',from_pin:'2',to_conn:'[1] J1',to_pin:'2',signal:'VBAT-',awg:20,color:'Black',length_mm:100},
+    {id:7,ref:'W7',from_conn:'[1] J1',from_pin:'1',to_conn:'[4] J4',to_pin:'1',signal:'VMOT+',awg:18,color:'Red',length_mm:300},
+    {id:8,ref:'W8',from_conn:'[1] J1',from_pin:'2',to_conn:'[4] J4',to_pin:'2',signal:'VMOT-',awg:18,color:'Black',length_mm:300},
+    {id:9,ref:'W9',from_conn:'[1] J1',from_pin:'3',to_conn:'[4] J4',to_pin:'3',signal:'MOT_PWM',awg:26,color:'Green',length_mm:300},
+    {id:10,ref:'W10',from_conn:'[1] J1',from_pin:'4',to_conn:'[4] J4',to_pin:'4',signal:'MOT_DIR',awg:26,color:'White',length_mm:300},
+  ];
+  wireIdCounter=11;
+  renderConnectors(); renderWires(); updateWireSelects();
+}
+
+init();
+</script>
+<footer class="site-footer">&copy; 2026 <a href="https://kyrosengineering.com" target="_blank">Kyros Engineering</a> &mdash; Hardware Product Development</footer>
+</body>
+</html>

@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timing Diagram Editor — Kyros Engineering</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:#1a1a1a;--surface:#222;--surface2:#2a2a2a;--surface3:#333;
+  --accent:#E53935;--accent-dark:#C62828;--accent-light:#EF5350;
+  --text:#e0e0e0;--text-dim:#999;--text-bright:#fff;
+  --red:#ef5350;--green:#66bb6a;--blue:#42a5f5;--purple:#ab47bc;--cyan:#26c6da;--orange:#ffa726;--pink:#ec407a;
+  --radius:4px;--radius-sm:2px;
+  --shadow:0 2px 8px rgba(0,0,0,.3);
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --heading:'Montserrat','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --border:#333;--border-light:#444;
+  --input-bg:#2a2a2a;--card-bg:#252525;--header-bg:#111;
+  --canvas-bg:#1e1e1e;--grid-color:#333;--axis-color:#555;
+  --crosshair-bg:rgba(30,30,30,.95);--scrollbar-track:#222;--scrollbar-thumb:#555;
+  --mag-color:#42a5f5;--phase-color:#ef5350;--step-color:#66bb6a;--gd-color:#ab47bc;
+  --logo-filter:brightness(0) invert(1);
+  --tab-active-text:#fff;--btn-active-text:#fff;
+  --bg-primary: var(--bg);
+  --bg-surface: var(--surface);
+  --bg-surface2: var(--surface2);
+  --bg-surface3: var(--surface3);
+  --bg-hover: #383838;
+  --text-primary: var(--text);
+  --text-secondary: var(--text-dim);
+  --gold: var(--accent);
+  --gold-dim: var(--accent-dark);
+  --gold-bright: var(--accent-light);
+  --row-height: 56;
+  --label-width: 160;
+  --header-height: 36;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Header ─── */
+.app-header {
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.app-header .header-left {
+  display: flex; align-items: center; gap: 16px;
+}
+.header-logo img { height: 28px; display: block; filter: var(--logo-filter); }
+.header-divider { width: 1px; height: 24px; background: var(--border); }
+.app-header .app-title {
+  font-weight: 600; font-size: 17px; color: var(--text-bright); white-space: nowrap; font-family: var(--heading);
+}
+.app-header .header-spacer { flex: 1; }
+.app-header .header-right {
+  display: flex; align-items: center; gap: 16px;
+}
+.app-header .brand-link {
+  font-size: 10px; color: var(--accent); text-decoration: none;
+  text-transform: uppercase; letter-spacing: 2px; font-weight: 600;
+  white-space: nowrap; transition: .2s;
+}
+.app-header .brand-link:hover { color: var(--accent-light); }
+.app-header .divider {
+  width: 1px; height: 24px; background: var(--border); margin: 0 4px;
+}
+
+/* ─── Theme Picker ─── */
+.theme-picker{position:relative}
+.theme-btn{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-dim);font-family:var(--font);font-size:11px;cursor:pointer;transition:.2s;white-space:nowrap}
+.theme-btn:hover{border-color:var(--accent);color:var(--text)}
+.theme-btn svg{width:14px;height:14px;opacity:.7}
+.theme-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.theme-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:180px;padding:4px;z-index:100;display:none}
+.theme-menu.open{display:block}
+.theme-option{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--text-dim);transition:.15s;border:none;background:none;width:100%;font-family:var(--font);text-align:left}
+.theme-option:hover{background:var(--surface2);color:var(--text)}
+.theme-option.active{color:var(--accent);font-weight:600}
+.theme-option .swatch{display:flex;gap:2px;flex-shrink:0}
+.theme-option .swatch span{width:10px;height:10px;border-radius:2px;border:1px solid rgba(128,128,128,.3)}
+
+/* ─── Footer ─── */
+.app-footer {
+  text-align: center; padding: 6px 20px; font-size: 11px;
+  color: var(--text-dim); background: var(--header-bg); border-top: 1px solid var(--border); flex-shrink: 0;
+}
+.app-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.app-footer a:hover { color: var(--accent-light); }
+
+/* ─── Toolbar ─── */
+.toolbar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tb-sep {
+  width: 1px; height: 24px; background: var(--border); margin: 0 6px;
+}
+.tb-btn {
+  background: var(--bg-surface2);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.tb-btn:hover { background: var(--bg-hover); border-color: var(--border-light); }
+.tb-btn:active { background: var(--bg-surface3); }
+.tb-btn.accent { border-color: var(--accent-dark); color: var(--accent); }
+.tb-btn.accent:hover { background: rgba(229,57,53,0.12); border-color: var(--accent); }
+.tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.tb-btn:disabled { opacity: 0.4; cursor: default; }
+
+select.tb-select {
+  background: var(--bg-surface2);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  outline: none;
+}
+select.tb-select:hover { border-color: var(--border-light); }
+select.tb-select option { background: var(--bg-surface2); }
+
+.tb-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ─── Main Layout ─── */
+.main-area {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ─── Signal Panel (Left) ─── */
+.signal-panel {
+  width: 200px;
+  min-width: 160px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.signal-panel-header {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.signal-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.signal-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.12s;
+  height: 40px;
+}
+.signal-item:hover { background: var(--bg-surface2); }
+.signal-item.selected {
+  background: rgba(229,57,53,0.08);
+  border-left-color: var(--accent);
+}
+.signal-item .drag-handle {
+  cursor: grab;
+  color: var(--text-dim);
+  font-size: 12px;
+  padding: 2px;
+}
+.signal-item .drag-handle:active { cursor: grabbing; }
+.signal-item .sig-color {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.signal-item .sig-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signal-item .sig-type {
+  font-size: 9px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.signal-item .sig-del {
+  opacity: 0;
+  color: var(--red);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px;
+  transition: opacity 0.12s;
+}
+.signal-item:hover .sig-del { opacity: 0.7; }
+.signal-item .sig-del:hover { opacity: 1; }
+
+/* ─── Canvas Area ─── */
+.canvas-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+#mainCanvas {
+  display: block;
+  cursor: crosshair;
+}
+
+/* ─── Properties Panel (Right) ─── */
+.props-panel {
+  width: 240px;
+  min-width: 200px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  transition: width 0.2s;
+}
+.props-panel.collapsed { width: 0; min-width: 0; overflow: hidden; }
+.props-header {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.props-header .collapse-btn {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 16px;
+}
+.props-section {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.props-section h4 {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+}
+.prop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.prop-row label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  width: 70px;
+  flex-shrink: 0;
+}
+.prop-row input, .prop-row select {
+  flex: 1;
+  background: var(--bg-surface2);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+}
+.prop-row input:focus, .prop-row select:focus {
+  border-color: var(--accent);
+}
+.prop-row input[type="color"] {
+  width: 32px; height: 26px; padding: 1px; cursor: pointer;
+}
+.prop-row input[type="number"] { width: 70px; flex: none; }
+
+/* ─── Status Bar ─── */
+.status-bar {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  padding: 3px 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  height: 26px;
+}
+.status-bar .status-item { display: flex; align-items: center; gap: 4px; }
+.status-bar .status-gold { color: var(--accent); }
+
+/* ─── Modal ─── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 320px;
+  max-width: 480px;
+}
+.modal h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.modal .modal-actions {
+  display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;
+}
+.modal .modal-actions .tb-btn { padding: 6px 16px; }
+
+/* ─── Toast ─── */
+.toast-container {
+  position: fixed;
+  bottom: 40px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: var(--bg-surface2);
+  border: 1px solid var(--accent-dark);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  animation: toastIn 0.3s ease;
+  max-width: 300px;
+}
+@keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* Scrollbar (override from :root) */
+</style>
+<!-- Google Analytics (GA4) -->
+<script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head>
+<body>
+
+<!-- Header -->
+<div class="app-header">
+  <div class="header-left">
+    <div class="header-logo"><img src="https://kyrosengineering.com/kyros-logo-black.png" alt="Kyros Engineering"></div>
+    <div class="header-divider"></div>
+    <span class="app-title">Timing Diagram Editor</span>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="header-right">
+    <div class="theme-picker">
+      <button class="theme-btn" onclick="toggleThemeMenu()" id="themeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span id="themeName">Kyros Noir</span>
+      </button>
+      <div class="theme-menu" id="themeMenu"></div>
+    </div>
+    <a class="brand-link" href="https://kyrosengineering.com" target="_blank">kyrosengineering.com</a>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="tb-group">
+    <button class="tb-btn accent" onclick="addSignal('digital')" title="Add Digital Signal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Digital
+    </button>
+    <button class="tb-btn" onclick="addSignal('clock')" title="Add Clock Signal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,16 4,8 10,8 10,16 16,16 16,8 22,8"/></svg>
+      Clock
+    </button>
+    <button class="tb-btn" onclick="addSignal('bus')" title="Add Bus Signal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2,12 L6,6 L18,6 L22,12 L18,18 L6,18 Z"/></svg>
+      Bus
+    </button>
+    <button class="tb-btn" onclick="addSignal('analog')" title="Add Analog Signal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2,16 Q7,4 12,12 Q17,20 22,8"/></svg>
+      Analog
+    </button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <span class="tb-label">Preset:</span>
+    <select class="tb-select" id="presetSelect" onchange="loadPreset(this.value); this.value='';">
+      <option value="">— Protocol —</option>
+      <option value="spi">SPI Transfer</option>
+      <option value="i2c">I2C Transaction</option>
+      <option value="uart">UART Byte</option>
+      <option value="generic">Generic (4-sig)</option>
+    </select>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" onclick="zoomIn()" title="Zoom In">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg>
+    </button>
+    <button class="tb-btn" onclick="zoomOut()" title="Zoom Out">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    </button>
+    <button class="tb-btn" onclick="fitView()" title="Fit to View">Fit</button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" id="undoBtn" onclick="undo()" disabled title="Undo (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1,4 1,10 7,10"/><path d="M3.51,15a9,9,0,1,0,2.13-9.36L1,10"/></svg>
+    </button>
+    <button class="tb-btn" id="redoBtn" onclick="redo()" disabled title="Redo (Ctrl+Y)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23,4 23,10 17,10"/><path d="M20.49,15a9,9,0,1,1-2.13-9.36L23,10"/></svg>
+    </button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" onclick="addMarker()" title="Add Timing Marker">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="5,8 5,16"/><polyline points="19,8 19,16"/><line x1="8" y1="12" x2="5" y2="9"/><line x1="8" y1="12" x2="5" y2="15"/><line x1="16" y1="12" x2="19" y2="9"/><line x1="16" y1="12" x2="19" y2="15"/></svg>
+      Marker
+    </button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <span class="tb-label">Time:</span>
+    <select class="tb-select" id="timeUnit" onchange="changeTimeUnit(this.value)">
+      <option value="ns">ns</option>
+      <option value="us" selected>µs</option>
+      <option value="ms">ms</option>
+      <option value="s">s</option>
+    </select>
+    <span class="tb-label" style="margin-left:4px">Dur:</span>
+    <input type="number" class="tb-select" id="totalDuration" value="20" min="1" max="10000" step="1"
+           style="width:60px;" onchange="changeDuration(+this.value)">
+    <span class="tb-label" style="margin-left:4px">Res:</span>
+    <input type="number" class="tb-select" id="timeRes" value="1" min="0.1" max="100" step="0.1"
+           style="width:50px;" onchange="changeResolution(+this.value)">
+  </div>
+
+  <div style="flex:1"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" onclick="exportSVG()" title="Export SVG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14,2H6a2,2,0,0,0-2,2V20a2,2,0,0,0,2,2H18a2,2,0,0,0,2-2V8Z"/><polyline points="14,2 14,8 20,8"/></svg>
+      SVG
+    </button>
+    <button class="tb-btn" onclick="exportPNG()" title="Export PNG (2x)">PNG</button>
+    <button class="tb-btn" onclick="copyToClipboard()" title="Copy PNG to Clipboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5,15H4a2,2,0,0,1-2-2V4A2,2,0,0,1,4,2H13a2,2,0,0,1,2,2V5"/></svg>
+    </button>
+    <button class="tb-btn" onclick="saveJSON()" title="Save Diagram (JSON)">Save</button>
+    <button class="tb-btn" onclick="document.getElementById('loadInput').click()" title="Load Diagram (JSON)">Load</button>
+    <input type="file" id="loadInput" accept=".json" style="display:none" onchange="loadJSON(event)">
+  </div>
+</div>
+
+<!-- Main Area -->
+<div class="main-area">
+  <!-- Signal Panel -->
+  <div class="signal-panel">
+    <div class="signal-panel-header">
+      <span>Signals</span>
+      <span id="sigCount" style="color:var(--accent)">0</span>
+    </div>
+    <div class="signal-list" id="signalList"></div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-area" id="canvasArea">
+    <canvas id="mainCanvas"></canvas>
+  </div>
+
+  <!-- Properties Panel -->
+  <div class="props-panel" id="propsPanel">
+    <div class="props-header">
+      <span>Properties</span>
+      <span class="collapse-btn" onclick="toggleProps()" title="Toggle Panel">&times;</span>
+    </div>
+    <div id="propsContent">
+      <div class="props-section">
+        <h4>Signal</h4>
+        <div class="prop-row">
+          <label>Name</label>
+          <input type="text" id="propName" onchange="setProp('name', this.value)" placeholder="Signal name">
+        </div>
+        <div class="prop-row">
+          <label>Type</label>
+          <select id="propType" onchange="setProp('type', this.value)">
+            <option value="digital">Digital</option>
+            <option value="clock">Clock</option>
+            <option value="bus">Bus</option>
+            <option value="analog">Analog</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label>Color</label>
+          <input type="color" id="propColor" value="#66bb6a" onchange="setProp('color', this.value)">
+        </div>
+      </div>
+      <div class="props-section" id="clockProps" style="display:none">
+        <h4>Clock Settings</h4>
+        <div class="prop-row">
+          <label>Period</label>
+          <input type="number" id="propPeriod" value="2" min="0.1" step="0.1" onchange="setProp('period', +this.value)">
+        </div>
+        <div class="prop-row">
+          <label>Duty %</label>
+          <input type="number" id="propDuty" value="50" min="1" max="99" onchange="setProp('duty', +this.value)">
+        </div>
+        <div class="prop-row">
+          <label>Phase</label>
+          <input type="number" id="propPhase" value="0" min="0" step="0.1" onchange="setProp('phase', +this.value)">
+        </div>
+      </div>
+      <div class="props-section" id="analogProps" style="display:none">
+        <h4>Analog Settings</h4>
+        <div class="prop-row">
+          <label>Waveform</label>
+          <select id="propWaveform" onchange="setProp('waveform', this.value)">
+            <option value="sine">Sine</option>
+            <option value="ramp">Ramp</option>
+            <option value="triangle">Triangle</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="prop-row">
+          <label>Freq</label>
+          <input type="number" id="propAnalogFreq" value="1" min="0.1" step="0.1" onchange="setProp('analogFreq', +this.value)">
+        </div>
+        <div class="prop-row">
+          <label>Amplitude</label>
+          <input type="number" id="propAmplitude" value="1" min="0.1" max="1" step="0.1" onchange="setProp('amplitude', +this.value)">
+        </div>
+      </div>
+      <div class="props-section" id="markerProps" style="display:none">
+        <h4>Timing Marker</h4>
+        <div class="prop-row">
+          <label>Label</label>
+          <input type="text" id="propMarkerLabel" onchange="setMarkerProp('label', this.value)" placeholder="e.g. tSU">
+        </div>
+        <div class="prop-row">
+          <label>From</label>
+          <input type="number" id="propMarkerFrom" step="0.1" onchange="setMarkerProp('from', +this.value)">
+        </div>
+        <div class="prop-row">
+          <label>To</label>
+          <input type="number" id="propMarkerTo" step="0.1" onchange="setMarkerProp('to', +this.value)">
+        </div>
+        <div class="prop-row">
+          <label>Row</label>
+          <input type="number" id="propMarkerRow" min="0" step="1" onchange="setMarkerProp('row', +this.value)">
+        </div>
+        <div class="prop-row" style="justify-content:flex-end">
+          <button class="tb-btn" style="color:var(--red);font-size:11px" onclick="deleteSelectedMarker()">Delete Marker</button>
+        </div>
+      </div>
+      <div class="props-section" id="busValueProps" style="display:none">
+        <h4>Bus Value Region</h4>
+        <p style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">
+          Click on a bus signal row to add value regions. Double-click a region to edit its label.
+        </p>
+      </div>
+      <div class="props-section">
+        <h4>Interaction Guide</h4>
+        <p style="font-size:11px;color:var(--text-secondary);line-height:1.5">
+          <b style="color:var(--accent)">Digital:</b> Click to cycle low&#8594;high. Shift+click for high-Z/X.<br>
+          <b style="color:var(--accent)">Bus:</b> Click to place region edge, double-click region to label.<br>
+          <b style="color:var(--accent)">Analog:</b> Set waveform type in properties.<br>
+          <b style="color:var(--accent)">Marker:</b> Click "Marker" then click two time positions.<br>
+          <b style="color:var(--accent)">Zoom:</b> Mouse wheel or buttons.<br>
+          <b style="color:var(--accent)">Pan:</b> Middle-click drag or Shift+drag.<br>
+          <b style="color:var(--accent)">Undo:</b> Ctrl+Z &nbsp; <b style="color:var(--accent)">Redo:</b> Ctrl+Y
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <div class="status-item"><span class="status-gold">Cursor:</span> <span id="statusCursor">0.0 µs</span></div>
+  <div class="status-item"><span class="status-gold">Zoom:</span> <span id="statusZoom">100%</span></div>
+  <div class="status-item"><span class="status-gold">Signals:</span> <span id="statusSignals">0</span></div>
+  <div class="status-item"><span class="status-gold">Markers:</span> <span id="statusMarkers">0</span></div>
+  <div style="flex:1"></div>
+  <div class="status-item" style="color:var(--text-dim)">Kyros Engineering</div>
+</div>
+
+<!-- Bus Value Edit Modal -->
+<div class="modal-overlay" id="busModal">
+  <div class="modal">
+    <h3>Edit Bus Value</h3>
+    <div class="prop-row">
+      <label>Label</label>
+      <input type="text" id="busValueInput" placeholder="e.g. 0x4A" style="font-family:'JetBrains Mono',monospace">
+    </div>
+    <div class="modal-actions">
+      <button class="tb-btn" onclick="closeBusModal(false)">Cancel</button>
+      <button class="tb-btn accent" onclick="closeBusModal(true)">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════
+   KYROS THEME ENGINE (modular — copy to any Kyros app)
+   ═══════════════════════════════════════════════════════════════ */
+const KYROS_THEMES = {
+  'kyros-noir': {
+    name: 'Kyros Noir', dark: true,
+    colors: { bg:'#1a1a1a', surface:'#222', surface2:'#2a2a2a', surface3:'#333',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#e0e0e0', 'text-dim':'#999', 'text-bright':'#fff',
+      red:'#E53935', green:'#66bb6a', blue:'#42a5f5', purple:'#ab47bc', cyan:'#26c6da', orange:'#ffa726',
+      border:'#333', 'input-bg':'#2a2a2a', 'card-bg':'#252525', 'header-bg':'#111',
+      'canvas-bg':'#1e1e1e', 'grid-color':'#333', 'axis-color':'#555',
+      'crosshair-bg':'rgba(30,30,30,.95)', 'scrollbar-track':'#222', 'scrollbar-thumb':'#555',
+      'mag-color':'#42a5f5', 'phase-color':'#ef5350', 'step-color':'#66bb6a', 'gd-color':'#ab47bc',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#1a1a1a','#E53935','#42a5f5']
+  },
+  'kyros-light': {
+    name: 'Kyros Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f5f5f5', surface2:'#eee', surface3:'#e0e0e0',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#1a1a1a', 'text-dim':'#666', 'text-bright':'#1a1a1a',
+      red:'#E53935', green:'#2e7d32', blue:'#1565c0', purple:'#6a1b9a', cyan:'#00838f', orange:'#e65100',
+      border:'#ddd', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#fff',
+      'canvas-bg':'#fff', 'grid-color':'#e0e0e0', 'axis-color':'#999',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#ccc',
+      'mag-color':'#1565c0', 'phase-color':'#E53935', 'step-color':'#2e7d32', 'gd-color':'#6a1b9a',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#E53935','#1565c0']
+  },
+  'monokai': {
+    name: 'Monokai', dark: true,
+    colors: { bg:'#272822', surface:'#2e2e28', surface2:'#3e3d32', surface3:'#49483e',
+      accent:'#f92672', 'accent-dark':'#d81b60', 'accent-light':'#ff4081',
+      text:'#f8f8f2', 'text-dim':'#75715e', 'text-bright':'#f8f8f2',
+      red:'#f92672', green:'#a6e22e', blue:'#66d9ef', purple:'#ae81ff', cyan:'#66d9ef', orange:'#fd971f',
+      border:'#49483e', 'input-bg':'#3e3d32', 'card-bg':'#2e2e28', 'header-bg':'#1e1e19',
+      'canvas-bg':'#272822', 'grid-color':'#3e3d32', 'axis-color':'#75715e',
+      'crosshair-bg':'rgba(39,40,34,.95)', 'scrollbar-track':'#2e2e28', 'scrollbar-thumb':'#75715e',
+      'mag-color':'#66d9ef', 'phase-color':'#f92672', 'step-color':'#a6e22e', 'gd-color':'#ae81ff',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#272822','#f92672','#a6e22e']
+  },
+  'dracula': {
+    name: 'Dracula', dark: true,
+    colors: { bg:'#282a36', surface:'#2c2e3a', surface2:'#343746', surface3:'#44475a',
+      accent:'#bd93f9', 'accent-dark':'#9b6dff', 'accent-light':'#d4b8ff',
+      text:'#f8f8f2', 'text-dim':'#6272a4', 'text-bright':'#f8f8f2',
+      red:'#ff5555', green:'#50fa7b', blue:'#8be9fd', purple:'#bd93f9', cyan:'#8be9fd', orange:'#ffb86c',
+      border:'#44475a', 'input-bg':'#343746', 'card-bg':'#2c2e3a', 'header-bg':'#21222c',
+      'canvas-bg':'#282a36', 'grid-color':'#44475a', 'axis-color':'#6272a4',
+      'crosshair-bg':'rgba(40,42,54,.95)', 'scrollbar-track':'#2c2e3a', 'scrollbar-thumb':'#6272a4',
+      'mag-color':'#8be9fd', 'phase-color':'#ff5555', 'step-color':'#50fa7b', 'gd-color':'#bd93f9',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#282a36' },
+    swatches: ['#282a36','#bd93f9','#50fa7b']
+  },
+  'solarized': {
+    name: 'Solarized Dark', dark: true,
+    colors: { bg:'#002b36', surface:'#073642', surface2:'#0a4050', surface3:'#1a5566',
+      accent:'#cb4b16', 'accent-dark':'#b33e0e', 'accent-light':'#e06030',
+      text:'#839496', 'text-dim':'#586e75', 'text-bright':'#eee8d5',
+      red:'#dc322f', green:'#859900', blue:'#268bd2', purple:'#6c71c4', cyan:'#2aa198', orange:'#cb4b16',
+      border:'#073642', 'input-bg':'#073642', 'card-bg':'#073642', 'header-bg':'#001e28',
+      'canvas-bg':'#002b36', 'grid-color':'#073642', 'axis-color':'#586e75',
+      'crosshair-bg':'rgba(0,43,54,.95)', 'scrollbar-track':'#073642', 'scrollbar-thumb':'#586e75',
+      'mag-color':'#268bd2', 'phase-color':'#dc322f', 'step-color':'#859900', 'gd-color':'#6c71c4',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fdf6e3', 'btn-active-text':'#fdf6e3' },
+    swatches: ['#002b36','#cb4b16','#268bd2']
+  },
+  'nord': {
+    name: 'Nord', dark: true,
+    colors: { bg:'#2e3440', surface:'#3b4252', surface2:'#434c5e', surface3:'#4c566a',
+      accent:'#88c0d0', 'accent-dark':'#6ba8bb', 'accent-light':'#a3d4e0',
+      text:'#d8dee9', 'text-dim':'#7b88a1', 'text-bright':'#eceff4',
+      red:'#bf616a', green:'#a3be8c', blue:'#81a1c1', purple:'#b48ead', cyan:'#88c0d0', orange:'#d08770',
+      border:'#3b4252', 'input-bg':'#3b4252', 'card-bg':'#3b4252', 'header-bg':'#242933',
+      'canvas-bg':'#2e3440', 'grid-color':'#3b4252', 'axis-color':'#4c566a',
+      'crosshair-bg':'rgba(46,52,64,.95)', 'scrollbar-track':'#3b4252', 'scrollbar-thumb':'#4c566a',
+      'mag-color':'#81a1c1', 'phase-color':'#bf616a', 'step-color':'#a3be8c', 'gd-color':'#b48ead',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#2e3440', 'btn-active-text':'#2e3440' },
+    swatches: ['#2e3440','#88c0d0','#a3be8c']
+  },
+  'github-light': {
+    name: 'GitHub Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f6f8fa', surface2:'#ebedf0', surface3:'#d8dce0',
+      accent:'#0969da', 'accent-dark':'#0550ae', 'accent-light':'#218bff',
+      text:'#1f2328', 'text-dim':'#656d76', 'text-bright':'#1f2328',
+      red:'#cf222e', green:'#1a7f37', blue:'#0969da', purple:'#8250df', cyan:'#0e7c86', orange:'#bf5700',
+      border:'#d1d9e0', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#f6f8fa',
+      'canvas-bg':'#fff', 'grid-color':'#e8ebee', 'axis-color':'#adb5bd',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#c5c5c5',
+      'mag-color':'#0969da', 'phase-color':'#cf222e', 'step-color':'#1a7f37', 'gd-color':'#8250df',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#0969da','#1a7f37']
+  }
+};
+
+function applyTheme(themeId) {
+  const theme = KYROS_THEMES[themeId];
+  if (!theme) return;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(theme.colors)) root.style.setProperty('--' + k, v);
+  // Also set the alias variables for timing app compatibility
+  root.style.setProperty('--bg-primary', theme.colors.bg);
+  root.style.setProperty('--bg-surface', theme.colors.surface);
+  root.style.setProperty('--bg-surface2', theme.colors.surface2);
+  root.style.setProperty('--bg-surface3', theme.colors.surface3);
+  root.style.setProperty('--bg-hover', theme.dark ? '#383838' : '#e8e8e8');
+  root.style.setProperty('--text-primary', theme.colors.text);
+  root.style.setProperty('--text-secondary', theme.colors['text-dim']);
+  root.style.setProperty('--gold', theme.colors.accent);
+  root.style.setProperty('--gold-dim', theme.colors['accent-dark']);
+  root.style.setProperty('--gold-bright', theme.colors['accent-light']);
+  root.style.setProperty('--border-light', theme.dark ? '#444' : '#ccc');
+  localStorage.setItem('kyros-theme', themeId);
+  document.getElementById('themeName').textContent = theme.name;
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === themeId);
+  });
+  if (typeof render === 'function') render();
+}
+
+function getCanvasColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--canvas-bg').trim(),
+    grid: s.getPropertyValue('--grid-color').trim(),
+    axis: s.getPropertyValue('--axis-color').trim(),
+    mag: s.getPropertyValue('--mag-color').trim(),
+    phase: s.getPropertyValue('--phase-color').trim(),
+    step: s.getPropertyValue('--step-color').trim(),
+    gd: s.getPropertyValue('--gd-color').trim(),
+    accent: s.getPropertyValue('--accent').trim(),
+    text: s.getPropertyValue('--text').trim(),
+    textDim: s.getPropertyValue('--text-dim').trim(),
+  };
+}
+
+function buildThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.innerHTML = '';
+  for (const [id, theme] of Object.entries(KYROS_THEMES)) {
+    const btn = document.createElement('button');
+    btn.className = 'theme-option';
+    btn.dataset.theme = id;
+    const swatchHtml = theme.swatches.map(c => '<span style="background:'+c+'"></span>').join('');
+    btn.innerHTML = '<div class="swatch">'+swatchHtml+'</div>' + theme.name;
+    btn.onclick = () => { applyTheme(id); toggleThemeMenu(); };
+    menu.appendChild(btn);
+  }
+}
+
+function toggleThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.theme-picker')) {
+    document.getElementById('themeMenu').classList.remove('open');
+  }
+});
+
+(function initTheme() {
+  buildThemeMenu();
+  const saved = localStorage.getItem('kyros-theme') || 'kyros-noir';
+  applyTheme(saved);
+})();
+
+/* Dynamic canvas color getters */
+function ACCENT_C()  { return getCanvasColors().accent; }
+function GRID_C()    { return getCanvasColors().grid; }
+function AXIS_C()    { return getCanvasColors().axis; }
+function MAG_C()     { return getCanvasColors().mag; }
+function PHASE_C()   { return getCanvasColors().phase; }
+function STEP_C()    { return getCanvasColors().step; }
+function GD_C()      { return getCanvasColors().gd; }
+function CANVAS_BG_C(){ return getCanvasColors().bg; }
+function TEXT_C()    { return getCanvasColors().text; }
+function TEXTDIM_C() { return getCanvasColors().textDim; }
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const COLORS = ['#66bb6a','#42a5f5','#ffa726','#ab47bc','#26c6da','#ec407a','#ef5350','#E53935','#8d6e63','#78909c'];
+let colorIndex = 0;
+function nextColor() { return COLORS[colorIndex++ % COLORS.length]; }
+
+const state = {
+  signals: [],
+  markers: [],
+  timeUnit: 'us',
+  totalDuration: 20,
+  resolution: 1,
+  zoom: 1,
+  scrollX: 0,
+  scrollY: 0,
+  selectedSignal: -1,
+  selectedMarker: -1,
+  cursorTime: 0,
+  markerMode: false,
+  markerStart: null,
+  busEditRegion: null,
+};
+
+let undoStack = [];
+let redoStack = [];
+let canvas, ctx;
+const ROW_H = 56;
+const HEADER_H = 36;
+const LABEL_W = 0; // labels in left panel now
+const EDGE_SLANT = 3;
+const WAVEFORM_PAD = 8;
+
+// ─────────────────────────────────────────────
+// SIGNAL CREATION
+// ─────────────────────────────────────────────
+function createSignal(type, name, opts = {}) {
+  const steps = Math.ceil(state.totalDuration / state.resolution);
+  const sig = {
+    id: Date.now() + Math.random(),
+    name: name || type.toUpperCase() + (state.signals.length + 1),
+    type,
+    color: opts.color || nextColor(),
+    data: [],
+    // clock
+    period: opts.period || 2,
+    duty: opts.duty || 50,
+    phase: opts.phase || 0,
+    // analog
+    waveform: opts.waveform || 'sine',
+    analogFreq: opts.analogFreq || 1,
+    amplitude: opts.amplitude || 1,
+    // bus
+    busRegions: opts.busRegions || [],
+  };
+  if (type === 'digital') {
+    sig.data = new Array(steps).fill(opts.defaultVal || 0); // 0=low,1=high,2=highZ,3=X
+  }
+  return sig;
+}
+
+function addSignal(type, name, opts) {
+  pushUndo();
+  const sig = createSignal(type, name, opts);
+  state.signals.push(sig);
+  state.selectedSignal = state.signals.length - 1;
+  rebuildSignalList();
+  render();
+}
+
+function removeSignal(idx) {
+  if (idx < 0 || idx >= state.signals.length) return;
+  pushUndo();
+  state.signals.splice(idx, 1);
+  if (state.selectedSignal >= state.signals.length) state.selectedSignal = state.signals.length - 1;
+  rebuildSignalList();
+  render();
+}
+
+// ─────────────────────────────────────────────
+// UNDO / REDO
+// ─────────────────────────────────────────────
+function deepCopy(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function pushUndo() {
+  undoStack.push({
+    signals: deepCopy(state.signals),
+    markers: deepCopy(state.markers),
+  });
+  if (undoStack.length > 80) undoStack.shift();
+  redoStack = [];
+  updateUndoButtons();
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push({ signals: deepCopy(state.signals), markers: deepCopy(state.markers) });
+  const prev = undoStack.pop();
+  state.signals = prev.signals;
+  state.markers = prev.markers;
+  if (state.selectedSignal >= state.signals.length) state.selectedSignal = state.signals.length - 1;
+  rebuildSignalList();
+  render();
+  updateUndoButtons();
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push({ signals: deepCopy(state.signals), markers: deepCopy(state.markers) });
+  const next = redoStack.pop();
+  state.signals = next.signals;
+  state.markers = next.markers;
+  if (state.selectedSignal >= state.signals.length) state.selectedSignal = state.signals.length - 1;
+  rebuildSignalList();
+  render();
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  document.getElementById('undoBtn').disabled = !undoStack.length;
+  document.getElementById('redoBtn').disabled = !redoStack.length;
+}
+
+// ─────────────────────────────────────────────
+// SIGNAL LIST UI
+// ─────────────────────────────────────────────
+let dragSrcIdx = null;
+
+function rebuildSignalList() {
+  const list = document.getElementById('signalList');
+  list.innerHTML = '';
+  state.signals.forEach((sig, i) => {
+    const el = document.createElement('div');
+    el.className = 'signal-item' + (i === state.selectedSignal ? ' selected' : '');
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="drag-handle" title="Drag to reorder">&#9776;</span>
+      <span class="sig-color" style="background:${sig.color}"></span>
+      <span class="sig-name">${sig.name}</span>
+      <span class="sig-type">${sig.type}</span>
+      <span class="sig-del" title="Remove signal">&times;</span>
+    `;
+    el.addEventListener('click', (e) => {
+      if (e.target.classList.contains('sig-del')) { removeSignal(i); return; }
+      state.selectedSignal = i;
+      state.selectedMarker = -1;
+      rebuildSignalList();
+      updateProps();
+      render();
+    });
+    el.addEventListener('dragstart', (e) => { dragSrcIdx = i; e.dataTransfer.effectAllowed = 'move'; });
+    el.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; el.style.borderTop = '2px solid var(--accent)'; });
+    el.addEventListener('dragleave', () => { el.style.borderTop = ''; });
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.style.borderTop = '';
+      if (dragSrcIdx !== null && dragSrcIdx !== i) {
+        pushUndo();
+        const [moved] = state.signals.splice(dragSrcIdx, 1);
+        state.signals.splice(i, 0, moved);
+        state.selectedSignal = i;
+        rebuildSignalList();
+        render();
+      }
+      dragSrcIdx = null;
+    });
+    list.appendChild(el);
+  });
+  document.getElementById('sigCount').textContent = state.signals.length;
+  document.getElementById('statusSignals').textContent = state.signals.length;
+  updateProps();
+}
+
+// ─────────────────────────────────────────────
+// PROPERTIES PANEL
+// ─────────────────────────────────────────────
+function updateProps() {
+  const sig = state.signals[state.selectedSignal];
+  const clockP = document.getElementById('clockProps');
+  const analogP = document.getElementById('analogProps');
+  const markerP = document.getElementById('markerProps');
+  const busP = document.getElementById('busValueProps');
+
+  clockP.style.display = 'none';
+  analogP.style.display = 'none';
+  markerP.style.display = 'none';
+  busP.style.display = 'none';
+
+  if (state.selectedMarker >= 0 && state.selectedMarker < state.markers.length) {
+    const m = state.markers[state.selectedMarker];
+    markerP.style.display = '';
+    document.getElementById('propMarkerLabel').value = m.label;
+    document.getElementById('propMarkerFrom').value = m.from;
+    document.getElementById('propMarkerTo').value = m.to;
+    document.getElementById('propMarkerRow').value = m.row;
+  }
+
+  if (!sig) return;
+  document.getElementById('propName').value = sig.name;
+  document.getElementById('propType').value = sig.type;
+  document.getElementById('propColor').value = sig.color;
+
+  if (sig.type === 'clock') {
+    clockP.style.display = '';
+    document.getElementById('propPeriod').value = sig.period;
+    document.getElementById('propDuty').value = sig.duty;
+    document.getElementById('propPhase').value = sig.phase;
+  } else if (sig.type === 'analog') {
+    analogP.style.display = '';
+    document.getElementById('propWaveform').value = sig.waveform;
+    document.getElementById('propAnalogFreq').value = sig.analogFreq;
+    document.getElementById('propAmplitude').value = sig.amplitude;
+  } else if (sig.type === 'bus') {
+    busP.style.display = '';
+  }
+}
+
+function setProp(key, val) {
+  const sig = state.signals[state.selectedSignal];
+  if (!sig) return;
+  pushUndo();
+  if (key === 'type' && sig.type !== val) {
+    sig.type = val;
+    if (val === 'digital') {
+      const steps = Math.ceil(state.totalDuration / state.resolution);
+      sig.data = new Array(steps).fill(0);
+    }
+    if (val === 'bus') sig.busRegions = sig.busRegions || [];
+  } else if (key === 'name') {
+    sig.name = val;
+    rebuildSignalList();
+  } else {
+    sig[key] = val;
+  }
+  updateProps();
+  rebuildSignalList();
+  render();
+}
+
+function setMarkerProp(key, val) {
+  if (state.selectedMarker < 0) return;
+  pushUndo();
+  state.markers[state.selectedMarker][key] = val;
+  updateProps();
+  render();
+}
+
+function deleteSelectedMarker() {
+  if (state.selectedMarker < 0) return;
+  pushUndo();
+  state.markers.splice(state.selectedMarker, 1);
+  state.selectedMarker = -1;
+  updateProps();
+  render();
+  updateStatus();
+}
+
+function toggleProps() {
+  document.getElementById('propsPanel').classList.toggle('collapsed');
+  setTimeout(resizeCanvas, 210);
+}
+
+// ─────────────────────────────────────────────
+// TIMELINE CONTROLS
+// ─────────────────────────────────────────────
+function changeTimeUnit(u) { state.timeUnit = u; render(); }
+function changeDuration(d) {
+  if (d < 1) d = 1;
+  pushUndo();
+  state.totalDuration = d;
+  // Resize digital data arrays
+  const steps = Math.ceil(d / state.resolution);
+  state.signals.forEach(sig => {
+    if (sig.type === 'digital') {
+      while (sig.data.length < steps) sig.data.push(0);
+      if (sig.data.length > steps) sig.data.length = steps;
+    }
+  });
+  render();
+}
+function changeResolution(r) {
+  if (r < 0.01) r = 0.01;
+  pushUndo();
+  state.resolution = r;
+  const steps = Math.ceil(state.totalDuration / r);
+  state.signals.forEach(sig => {
+    if (sig.type === 'digital') {
+      while (sig.data.length < steps) sig.data.push(0);
+      if (sig.data.length > steps) sig.data.length = steps;
+    }
+  });
+  render();
+}
+
+function zoomIn() { state.zoom = Math.min(state.zoom * 1.3, 20); render(); updateStatus(); }
+function zoomOut() { state.zoom = Math.max(state.zoom / 1.3, 0.1); render(); updateStatus(); }
+function fitView() {
+  const cw = canvas.width / (window.devicePixelRatio || 1);
+  const totalPx = timeToX(state.totalDuration) - timeToX(0);
+  if (totalPx > 0) state.zoom = (cw - 40) / (state.totalDuration * 60);
+  state.scrollX = 0;
+  state.scrollY = 0;
+  if (state.zoom < 0.1) state.zoom = 0.1;
+  if (state.zoom > 20) state.zoom = 20;
+  render();
+  updateStatus();
+}
+
+// ─────────────────────────────────────────────
+// COORDINATE MAPPING
+// ─────────────────────────────────────────────
+function timeToX(t) {
+  return 20 + (t * 60 * state.zoom) - state.scrollX;
+}
+function xToTime(x) {
+  return ((x + state.scrollX - 20) / (60 * state.zoom));
+}
+function rowToY(i) {
+  return HEADER_H + i * ROW_H - state.scrollY;
+}
+function yToRow(y) {
+  return Math.floor((y + state.scrollY - HEADER_H) / ROW_H);
+}
+function snapTime(t) {
+  return Math.round(t / state.resolution) * state.resolution;
+}
+
+// ─────────────────────────────────────────────
+// CANVAS SETUP
+// ─────────────────────────────────────────────
+function resizeCanvas() {
+  const area = document.getElementById('canvasArea');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = area.clientWidth * dpr;
+  canvas.height = area.clientHeight * dpr;
+  canvas.style.width = area.clientWidth + 'px';
+  canvas.style.height = area.clientHeight + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  render();
+}
+
+// ─────────────────────────────────────────────
+// RENDERING
+// ─────────────────────────────────────────────
+function render() {
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, w, h);
+
+  // Background
+  ctx.fillStyle = CANVAS_BG_C();
+  ctx.fillRect(0, 0, w, h);
+
+  drawGrid(w, h);
+  drawTimeAxis(w);
+  state.signals.forEach((sig, i) => drawSignal(sig, i, w));
+  drawMarkers(w, h);
+  drawCursor(h);
+  updateStatus();
+}
+
+function drawGrid(w, h) {
+  ctx.strokeStyle = GRID_C();
+  ctx.lineWidth = 0.5;
+
+  // Vertical grid
+  const gridStep = state.resolution;
+  let t = 0;
+  while (t <= state.totalDuration) {
+    const x = timeToX(t);
+    if (x >= 0 && x <= w) {
+      ctx.beginPath();
+      ctx.moveTo(x, HEADER_H);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    t += gridStep;
+  }
+
+  // Major grid lines (every 5 steps)
+  ctx.strokeStyle = AXIS_C();
+  ctx.lineWidth = 0.5;
+  t = 0;
+  let step5 = gridStep * 5;
+  if (step5 < gridStep) step5 = gridStep;
+  while (t <= state.totalDuration) {
+    const x = timeToX(t);
+    if (x >= 0 && x <= w) {
+      ctx.beginPath();
+      ctx.moveTo(x, HEADER_H);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    t += step5;
+  }
+
+  // Horizontal row separators
+  ctx.strokeStyle = GRID_C();
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= state.signals.length; i++) {
+    const y = rowToY(i);
+    if (y >= HEADER_H && y <= h) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawTimeAxis(w) {
+  ctx.fillStyle = CANVAS_BG_C();
+  ctx.fillRect(0, 0, w, HEADER_H);
+  ctx.strokeStyle = AXIS_C();
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, HEADER_H);
+  ctx.lineTo(w, HEADER_H);
+  ctx.stroke();
+
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.textAlign = 'center';
+
+  const gridStep = state.resolution;
+  const unitLabel = state.timeUnit === 'us' ? '\u00B5s' : state.timeUnit;
+  let labelInterval = gridStep;
+  // Adjust label density based on zoom
+  const pxPerStep = 60 * state.zoom * gridStep;
+  if (pxPerStep < 40) labelInterval = gridStep * Math.ceil(40 / pxPerStep);
+
+  let t = 0;
+  while (t <= state.totalDuration + 0.001) {
+    const x = timeToX(t);
+    if (x >= 0 && x <= w) {
+      // Tick mark
+      ctx.strokeStyle = AXIS_C();
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, HEADER_H - 6);
+      ctx.lineTo(x, HEADER_H);
+      ctx.stroke();
+
+      const tRound = Math.round(t * 1000) / 1000;
+      ctx.fillText(tRound + ' ' + unitLabel, x, HEADER_H - 10);
+    }
+    t += labelInterval;
+  }
+}
+
+function drawSignal(sig, idx, w) {
+  const y0 = rowToY(idx);
+  const y1 = y0 + ROW_H;
+  const padTop = y0 + WAVEFORM_PAD;
+  const padBot = y1 - WAVEFORM_PAD;
+  const midY = (padTop + padBot) / 2;
+
+  // Highlight selected row
+  if (idx === state.selectedSignal) {
+    ctx.fillStyle = 'rgba(229,57,53,0.04)';
+    ctx.fillRect(0, y0, w, ROW_H);
+  }
+
+  ctx.strokeStyle = sig.color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (sig.type === 'digital') {
+    drawDigitalSignal(sig, padTop, padBot, midY, w);
+  } else if (sig.type === 'clock') {
+    drawClockSignal(sig, padTop, padBot, w);
+  } else if (sig.type === 'bus') {
+    drawBusSignal(sig, padTop, padBot, midY, w, idx);
+  } else if (sig.type === 'analog') {
+    drawAnalogSignal(sig, padTop, padBot, midY, w);
+  }
+}
+
+function drawDigitalSignal(sig, yHi, yLo, yMid, w) {
+  const steps = sig.data.length;
+  if (!steps) return;
+
+  ctx.beginPath();
+  let prevState = sig.data[0];
+  let prevX = timeToX(0);
+  let prevY = prevState === 0 ? yLo : prevState === 1 ? yHi : yMid;
+
+  ctx.moveTo(prevX, prevY);
+
+  for (let i = 1; i < steps; i++) {
+    const t = i * state.resolution;
+    const x = timeToX(t);
+    const val = sig.data[i];
+
+    if (val === prevState) {
+      // Same state, continue line
+    } else {
+      // Draw line to current position at previous level
+      ctx.lineTo(x - EDGE_SLANT, prevY);
+      // Transition
+      const newY = val === 0 ? yLo : val === 1 ? yHi : yMid;
+      ctx.lineTo(x + EDGE_SLANT, newY);
+      prevY = newY;
+    }
+    prevState = val;
+    prevX = x;
+  }
+  // Extend to end
+  ctx.lineTo(timeToX(steps * state.resolution), prevY);
+  ctx.stroke();
+
+  // Draw special states
+  for (let i = 0; i < steps; i++) {
+    const x1 = timeToX(i * state.resolution);
+    const x2 = timeToX((i + 1) * state.resolution);
+    if (sig.data[i] === 2) {
+      // High-Z: dashed line
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = sig.color + '88';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, yMid);
+      ctx.lineTo(x2, yMid);
+      ctx.stroke();
+      ctx.restore();
+    } else if (sig.data[i] === 3) {
+      // Don't care: hatched fill
+      ctx.save();
+      ctx.fillStyle = sig.color + '18';
+      ctx.fillRect(x1, yHi, x2 - x1, yLo - yHi);
+      ctx.strokeStyle = sig.color + '40';
+      ctx.lineWidth = 0.5;
+      for (let hx = x1; hx < x2; hx += 6) {
+        ctx.beginPath();
+        ctx.moveTo(hx, yHi);
+        ctx.lineTo(hx + (yLo - yHi) * 0.5, yLo);
+        ctx.stroke();
+      }
+      // X label
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = sig.color + '88';
+      ctx.textAlign = 'center';
+      ctx.fillText('X', (x1 + x2) / 2, yMid + 4);
+      ctx.restore();
+    }
+  }
+}
+
+function drawClockSignal(sig, yHi, yLo, w) {
+  if (sig.period <= 0) return;
+  ctx.beginPath();
+  const dutyFrac = sig.duty / 100;
+  const phasePx = sig.phase;
+  const dt = state.resolution / 10; // sub-step for smoothness
+  let t = 0;
+  let first = true;
+  while (t <= state.totalDuration) {
+    const tShifted = t - phasePx;
+    const inPeriod = ((tShifted % sig.period) + sig.period) % sig.period;
+    const isHigh = inPeriod < sig.period * dutyFrac;
+    const x = timeToX(t);
+    const y = isHigh ? yHi : yLo;
+    if (first) { ctx.moveTo(x, y); first = false; }
+    else {
+      // Check if transition
+      const prevT = t - dt;
+      const prevShifted = prevT - phasePx;
+      const prevInPeriod = ((prevShifted % sig.period) + sig.period) % sig.period;
+      const prevIsHigh = prevInPeriod < sig.period * dutyFrac;
+      if (isHigh !== prevIsHigh) {
+        const prevY = prevIsHigh ? yHi : yLo;
+        ctx.lineTo(x - EDGE_SLANT, prevY);
+        ctx.lineTo(x + EDGE_SLANT, y);
+      }
+    }
+    ctx.lineTo(x, y);
+    t += dt;
+  }
+  ctx.stroke();
+}
+
+function drawBusSignal(sig, yHi, yLo, yMid, w, sigIdx) {
+  const regions = sig.busRegions || [];
+  if (!regions.length) {
+    // Empty bus: dashed mid-line
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = sig.color + '55';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(timeToX(0), yMid);
+    ctx.lineTo(timeToX(state.totalDuration), yMid);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const slant = 6;
+  regions.forEach(r => {
+    const x1 = timeToX(r.from);
+    const x2 = timeToX(r.to);
+    if (x2 < 0 || x1 > w) return;
+
+    // Parallelogram bus shape
+    ctx.fillStyle = sig.color + '15';
+    ctx.strokeStyle = sig.color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1 + slant, yHi);
+    ctx.lineTo(x2 - slant, yHi);
+    ctx.lineTo(x2, yMid);
+    ctx.lineTo(x2 - slant, yLo);
+    ctx.lineTo(x1 + slant, yLo);
+    ctx.lineTo(x1, yMid);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Transition hatching at edges
+    ctx.save();
+    ctx.strokeStyle = sig.color + '30';
+    ctx.lineWidth = 0.5;
+    for (let hx = x1; hx < x1 + slant + 2; hx += 3) {
+      ctx.beginPath();
+      ctx.moveTo(hx, yHi);
+      ctx.lineTo(hx + 3, yLo);
+      ctx.stroke();
+    }
+    for (let hx = x2 - slant - 2; hx < x2; hx += 3) {
+      ctx.beginPath();
+      ctx.moveTo(hx, yHi);
+      ctx.lineTo(hx + 3, yLo);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Value label
+    if (r.label) {
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = sig.color;
+      ctx.textAlign = 'center';
+      ctx.fillText(r.label, (x1 + x2) / 2, yMid + 4);
+    }
+  });
+
+  // Lines between regions and at edges
+  ctx.strokeStyle = sig.color;
+  ctx.lineWidth = 1.5;
+  const sorted = [...regions].sort((a, b) => a.from - b.from);
+  // Line before first region
+  if (sorted.length && sorted[0].from > 0) {
+    const x0 = timeToX(0);
+    const x1 = timeToX(sorted[0].from);
+    ctx.beginPath();
+    ctx.moveTo(x0, yHi);
+    ctx.lineTo(x1, yHi);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0, yLo);
+    ctx.lineTo(x1, yLo);
+    ctx.stroke();
+  }
+  // Lines between regions
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const xEnd = timeToX(sorted[i].to);
+    const xStart = timeToX(sorted[i + 1].from);
+    if (xStart > xEnd + 1) {
+      ctx.beginPath();
+      ctx.moveTo(xEnd, yHi);
+      ctx.lineTo(xStart, yHi);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xEnd, yLo);
+      ctx.lineTo(xStart, yLo);
+      ctx.stroke();
+    }
+  }
+  // Line after last region
+  if (sorted.length) {
+    const last = sorted[sorted.length - 1];
+    if (last.to < state.totalDuration) {
+      const xE = timeToX(last.to);
+      const xMax = timeToX(state.totalDuration);
+      ctx.beginPath();
+      ctx.moveTo(xE, yHi);
+      ctx.lineTo(xMax, yHi);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xE, yLo);
+      ctx.lineTo(xMax, yLo);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawAnalogSignal(sig, yHi, yLo, yMid, w) {
+  const amp = sig.amplitude || 1;
+  const freq = sig.analogFreq || 1;
+  const range = (yLo - yHi) / 2 * amp;
+
+  ctx.beginPath();
+  let first = true;
+  const dt = state.resolution / 20;
+  for (let t = 0; t <= state.totalDuration; t += dt) {
+    const x = timeToX(t);
+    let val = 0;
+    if (sig.waveform === 'sine') {
+      val = Math.sin(2 * Math.PI * freq * t);
+    } else if (sig.waveform === 'ramp') {
+      val = ((t * freq) % 1) * 2 - 1;
+    } else if (sig.waveform === 'triangle') {
+      const p = (t * freq) % 1;
+      val = p < 0.5 ? (p * 4 - 1) : (3 - p * 4);
+    } else {
+      val = Math.sin(2 * Math.PI * freq * t); // fallback
+    }
+    const y = yMid - val * range;
+    if (first) { ctx.moveTo(x, y); first = false; }
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Reference line
+  ctx.save();
+  ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = sig.color + '30';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(timeToX(0), yMid);
+  ctx.lineTo(timeToX(state.totalDuration), yMid);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMarkers(w, h) {
+  state.markers.forEach((m, mi) => {
+    const x1 = timeToX(m.from);
+    const x2 = timeToX(m.to);
+    const row = m.row || 0;
+    const yBase = rowToY(row) + ROW_H - 6;
+    const yArrow = yBase;
+    const isSel = mi === state.selectedMarker;
+
+    ctx.strokeStyle = isSel ? ACCENT_C() : TEXTDIM_C();
+    ctx.fillStyle = isSel ? ACCENT_C() : TEXTDIM_C();
+    ctx.lineWidth = isSel ? 1.5 : 1;
+
+    // Vertical dashed lines
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x1, rowToY(row) + WAVEFORM_PAD);
+    ctx.lineTo(x1, yBase + 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, rowToY(row) + WAVEFORM_PAD);
+    ctx.lineTo(x2, yBase + 4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Horizontal arrow line
+    ctx.beginPath();
+    ctx.moveTo(x1, yArrow);
+    ctx.lineTo(x2, yArrow);
+    ctx.stroke();
+
+    // Arrowheads
+    const aSize = 5;
+    ctx.beginPath();
+    ctx.moveTo(x1, yArrow);
+    ctx.lineTo(x1 + aSize, yArrow - aSize / 2);
+    ctx.lineTo(x1 + aSize, yArrow + aSize / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x2, yArrow);
+    ctx.lineTo(x2 - aSize, yArrow - aSize / 2);
+    ctx.lineTo(x2 - aSize, yArrow + aSize / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // End ticks
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1, yArrow - 5);
+    ctx.lineTo(x1, yArrow + 5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, yArrow - 5);
+    ctx.lineTo(x2, yArrow + 5);
+    ctx.stroke();
+
+    // Label
+    const diff = Math.abs(m.to - m.from);
+    const diffRound = Math.round(diff * 1000) / 1000;
+    const unitLabel = state.timeUnit === 'us' ? '\u00B5s' : state.timeUnit;
+    const label = m.label ? m.label + ' = ' + diffRound + ' ' + unitLabel : diffRound + ' ' + unitLabel;
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const labelX = (x1 + x2) / 2;
+    // Background
+    const tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = CANVAS_BG_C();
+    ctx.fillRect(labelX - tw / 2, yArrow - 14, tw, 12);
+    ctx.fillStyle = isSel ? ACCENT_C() : TEXTDIM_C();
+    ctx.fillText(label, labelX, yArrow - 5);
+  });
+
+  document.getElementById('statusMarkers').textContent = state.markers.length;
+}
+
+function drawCursor(h) {
+  const x = timeToX(state.cursorTime);
+  if (x < 0 || x > canvas.width / (window.devicePixelRatio || 1)) return;
+  ctx.strokeStyle = ACCENT_C() + '55';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x, HEADER_H);
+  ctx.lineTo(x, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function updateStatus() {
+  const unitLabel = state.timeUnit === 'us' ? '\u00B5s' : state.timeUnit;
+  const tRound = Math.round(state.cursorTime * 1000) / 1000;
+  document.getElementById('statusCursor').textContent = tRound + ' ' + unitLabel;
+  document.getElementById('statusZoom').textContent = Math.round(state.zoom * 100) + '%';
+}
+
+// ─────────────────────────────────────────────
+// INTERACTION
+// ─────────────────────────────────────────────
+let isPanning = false;
+let panStartX = 0, panStartY = 0;
+let panScrollX0 = 0, panScrollY0 = 0;
+
+canvas = null;
+ctx = null;
+
+function initCanvas() {
+  canvas = document.getElementById('mainCanvas');
+  ctx = canvas.getContext('2d');
+
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('dblclick', onDblClick);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('keydown', onKeyDown);
+
+  resizeCanvas();
+}
+
+function onMouseMove(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  state.cursorTime = Math.max(0, snapTime(xToTime(mx)));
+  updateStatus();
+
+  if (isPanning) {
+    state.scrollX = panScrollX0 - (e.clientX - panStartX);
+    state.scrollY = panScrollY0 - (e.clientY - panStartY);
+    if (state.scrollY < 0) state.scrollY = 0;
+    render();
+  }
+}
+
+function onMouseDown(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const t = Math.max(0, snapTime(xToTime(mx)));
+  const row = yToRow(my);
+
+  // Middle click or shift+left = pan
+  if (e.button === 1 || (e.button === 0 && e.shiftKey && !state.markerMode)) {
+    isPanning = true;
+    panStartX = e.clientX;
+    panStartY = e.clientY;
+    panScrollX0 = state.scrollX;
+    panScrollY0 = state.scrollY;
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  if (e.button !== 0) return;
+
+  // Marker mode
+  if (state.markerMode) {
+    if (state.markerStart === null) {
+      state.markerStart = { time: t, row: Math.max(0, row) };
+      toast('Click second position for marker end');
+    } else {
+      pushUndo();
+      const mRow = state.markerStart.row;
+      state.markers.push({
+        from: Math.min(state.markerStart.time, t),
+        to: Math.max(state.markerStart.time, t),
+        row: mRow,
+        label: '',
+      });
+      state.selectedMarker = state.markers.length - 1;
+      state.markerMode = false;
+      state.markerStart = null;
+      canvas.style.cursor = 'crosshair';
+      updateProps();
+      render();
+      toast('Marker added. Edit label in Properties panel.');
+    }
+    return;
+  }
+
+  // Check if clicking on a marker
+  for (let mi = state.markers.length - 1; mi >= 0; mi--) {
+    const m = state.markers[mi];
+    const x1 = timeToX(m.from);
+    const x2 = timeToX(m.to);
+    const yBase = rowToY(m.row || 0) + ROW_H - 6;
+    if (my >= yBase - 10 && my <= yBase + 10 && mx >= x1 - 5 && mx <= x2 + 5) {
+      state.selectedMarker = mi;
+      state.selectedSignal = -1;
+      updateProps();
+      render();
+      return;
+    }
+  }
+
+  // Click on signal
+  if (row >= 0 && row < state.signals.length) {
+    const sig = state.signals[row];
+    state.selectedSignal = row;
+    state.selectedMarker = -1;
+    rebuildSignalList();
+
+    if (sig.type === 'digital') {
+      pushUndo();
+      const stepIdx = Math.floor(t / state.resolution);
+      if (stepIdx >= 0 && stepIdx < sig.data.length) {
+        if (e.shiftKey) {
+          // Shift+click: cycle through special states
+          if (sig.data[stepIdx] === 2) sig.data[stepIdx] = 3;
+          else sig.data[stepIdx] = 2;
+        } else {
+          // Normal click: toggle low/high
+          sig.data[stepIdx] = sig.data[stepIdx] === 1 ? 0 : 1;
+        }
+      }
+    } else if (sig.type === 'bus') {
+      pushUndo();
+      // Add or extend bus region
+      if (!sig.busRegions) sig.busRegions = [];
+      // Check if click inside existing region -> select for edit
+      const existingIdx = sig.busRegions.findIndex(r => t >= r.from && t <= r.to);
+      if (existingIdx >= 0) {
+        // Do nothing on single click in region (dblclick will edit)
+      } else {
+        // Create new region of 2 resolution steps
+        const regionWidth = state.resolution * 2;
+        sig.busRegions.push({
+          from: t,
+          to: t + regionWidth,
+          label: '0x' + Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, '0'),
+        });
+      }
+    }
+
+    updateProps();
+    render();
+  } else {
+    state.selectedSignal = -1;
+    state.selectedMarker = -1;
+    rebuildSignalList();
+    updateProps();
+    render();
+  }
+}
+
+function onMouseUp(e) {
+  if (isPanning) {
+    isPanning = false;
+    canvas.style.cursor = 'crosshair';
+  }
+}
+
+function onWheel(e) {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const timeBefore = xToTime(mx);
+
+  if (e.deltaY < 0) state.zoom = Math.min(state.zoom * 1.15, 20);
+  else state.zoom = Math.max(state.zoom / 1.15, 0.1);
+
+  // Keep time under cursor stable
+  const timeAfter = xToTime(mx);
+  state.scrollX += (timeBefore - timeAfter) * 60 * state.zoom;
+
+  render();
+}
+
+function onDblClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const t = Math.max(0, snapTime(xToTime(mx)));
+  const row = yToRow(my);
+
+  if (row >= 0 && row < state.signals.length) {
+    const sig = state.signals[row];
+    if (sig.type === 'bus' && sig.busRegions) {
+      const rIdx = sig.busRegions.findIndex(r => t >= r.from && t <= r.to);
+      if (rIdx >= 0) {
+        state.busEditRegion = { sigIdx: row, regionIdx: rIdx };
+        document.getElementById('busValueInput').value = sig.busRegions[rIdx].label || '';
+        document.getElementById('busModal').classList.add('show');
+        setTimeout(() => document.getElementById('busValueInput').focus(), 50);
+      }
+    }
+  }
+}
+
+function onKeyDown(e) {
+  if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+  else if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+  else if (e.key === 'Delete' && state.selectedSignal >= 0) { removeSignal(state.selectedSignal); }
+}
+
+// ─────────────────────────────────────────────
+// MARKERS
+// ─────────────────────────────────────────────
+function addMarker() {
+  state.markerMode = true;
+  state.markerStart = null;
+  canvas.style.cursor = 'pointer';
+  toast('Click first position for marker start');
+}
+
+// ─────────────────────────────────────────────
+// BUS MODAL
+// ─────────────────────────────────────────────
+function closeBusModal(save) {
+  document.getElementById('busModal').classList.remove('show');
+  if (save && state.busEditRegion) {
+    pushUndo();
+    const sig = state.signals[state.busEditRegion.sigIdx];
+    sig.busRegions[state.busEditRegion.regionIdx].label = document.getElementById('busValueInput').value;
+    render();
+  }
+  state.busEditRegion = null;
+}
+
+// ─────────────────────────────────────────────
+// PROTOCOL PRESETS
+// ─────────────────────────────────────────────
+function loadPreset(name) {
+  if (!name) return;
+  pushUndo();
+  state.signals = [];
+  state.markers = [];
+  colorIndex = 0;
+
+  if (name === 'spi') {
+    const clk = createSignal('clock', 'CLK', { color: '#42a5f5', period: 2, duty: 50, phase: 0 });
+    const cs = createSignal('digital', '/CS', { color: '#ef5350' });
+    const mosi = createSignal('digital', 'MOSI', { color: '#66bb6a' });
+    const miso = createSignal('digital', 'MISO', { color: '#ffa726' });
+    // CS active low: high for first 2 steps, low for 16, high for rest
+    const steps = cs.data.length;
+    for (let i = 0; i < steps; i++) {
+      cs.data[i] = (i >= 2 && i <= 17) ? 0 : 1;
+    }
+    // MOSI: sample SPI data 0xA5 = 10100101
+    const bits = [1, 0, 1, 0, 0, 1, 0, 1];
+    for (let i = 0; i < steps; i++) {
+      if (i >= 2 && i < 18) {
+        const bitIdx = Math.floor((i - 2) / 2);
+        mosi.data[i] = bitIdx < 8 ? bits[bitIdx] : 0;
+      } else {
+        mosi.data[i] = 0;
+      }
+    }
+    // MISO: sample response 0x3C = 00111100
+    const rbits = [0, 0, 1, 1, 1, 1, 0, 0];
+    for (let i = 0; i < steps; i++) {
+      if (i >= 2 && i < 18) {
+        const bitIdx = Math.floor((i - 2) / 2);
+        miso.data[i] = bitIdx < 8 ? rbits[bitIdx] : 0;
+      } else {
+        miso.data[i] = 2; // high-Z when CS inactive
+      }
+    }
+    state.signals = [clk, cs, mosi, miso];
+    state.markers.push({ from: 2, to: 18, row: 0, label: 'SPI Transfer' });
+  } else if (name === 'i2c') {
+    state.totalDuration = 30;
+    document.getElementById('totalDuration').value = 30;
+    const scl = createSignal('clock', 'SCL', { color: '#42a5f5', period: 2, duty: 50, phase: 0 });
+    const sda = createSignal('digital', 'SDA', { color: '#66bb6a' });
+    const steps = Math.ceil(30 / state.resolution);
+    sda.data = new Array(steps).fill(1);
+    // Start condition: SDA goes low while SCL high
+    sda.data[1] = 0;
+    // Address bits: 1010001 + W(0) = 0xA2
+    const addrBits = [1, 0, 1, 0, 0, 0, 1, 0];
+    for (let i = 0; i < 8; i++) {
+      sda.data[2 + i * 2] = addrBits[i];
+      sda.data[3 + i * 2] = addrBits[i];
+    }
+    // ACK (low for 2 steps)
+    sda.data[18] = 0;
+    sda.data[19] = 0;
+    // Data: 0x55
+    const dataBits = [0, 1, 0, 1, 0, 1, 0, 1];
+    for (let i = 0; i < 8; i++) {
+      sda.data[20 + i] = dataBits[i];
+    }
+    // ACK
+    sda.data[28] = 0;
+    // Stop: SDA goes high while SCL high
+    sda.data[29] = 1;
+    scl.data = new Array(steps).fill(0);
+    state.signals = [scl, sda];
+    state.markers.push({ from: 2, to: 18, row: 1, label: 'Address' });
+    state.markers.push({ from: 20, to: 28, row: 1, label: 'Data' });
+  } else if (name === 'uart') {
+    state.totalDuration = 14;
+    document.getElementById('totalDuration').value = 14;
+    const tx = createSignal('digital', 'TX', { color: '#ffa726' });
+    const steps = tx.data.length;
+    // Idle high, start bit low, 8 data bits (0x55 = 01010101), stop bit high
+    for (let i = 0; i < steps; i++) tx.data[i] = 1; // idle high
+    tx.data[1] = 0; // start bit
+    const uartBits = [1, 0, 1, 0, 1, 0, 1, 0]; // LSB first: 0x55
+    for (let i = 0; i < 8; i++) {
+      tx.data[2 + i] = uartBits[i];
+    }
+    tx.data[10] = 1; // stop bit
+    state.signals = [tx];
+    state.markers.push({ from: 1, to: 2, row: 0, label: 'Start' });
+    state.markers.push({ from: 2, to: 10, row: 0, label: '8-bit Data' });
+    state.markers.push({ from: 10, to: 11, row: 0, label: 'Stop' });
+  } else if (name === 'generic') {
+    const clk = createSignal('clock', 'CLK', { color: '#42a5f5', period: 2 });
+    const en = createSignal('digital', 'EN', { color: '#66bb6a' });
+    const data = createSignal('bus', 'DATA', { color: '#ffa726' });
+    const ack = createSignal('digital', 'ACK', { color: '#ab47bc' });
+    // EN: low for 3, high for 14, low for rest
+    const steps = en.data.length;
+    for (let i = 0; i < steps; i++) en.data[i] = (i >= 3 && i <= 16) ? 1 : 0;
+    // ACK: pulse at step 15-16
+    for (let i = 0; i < steps; i++) ack.data[i] = (i >= 15 && i <= 16) ? 1 : 0;
+    // Bus regions
+    data.busRegions = [
+      { from: 4, to: 8, label: 'ADDR' },
+      { from: 9, to: 13, label: 'DATA' },
+      { from: 14, to: 16, label: 'CRC' },
+    ];
+    state.signals = [clk, en, data, ack];
+    state.markers.push({ from: 3, to: 17, row: 1, label: 'Active' });
+  }
+
+  rebuildSignalList();
+  fitView();
+}
+
+// ─────────────────────────────────────────────
+// EXPORT
+// ─────────────────────────────────────────────
+function exportSVG() {
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = Math.max(HEADER_H + state.signals.length * ROW_H + 20, 200);
+
+  // Temporarily render at natural scale for SVG capture
+  const savedZoom = state.zoom;
+  const savedScrollX = state.scrollX;
+  const savedScrollY = state.scrollY;
+
+  // Calculate zoom to fit content
+  const contentWidth = Math.max(800, state.totalDuration * 60 + 60);
+  state.zoom = (contentWidth - 60) / (state.totalDuration * 60);
+  state.scrollX = 0;
+  state.scrollY = 0;
+
+  // Use a temporary off-screen canvas for measurement
+  const tmpCanvas = document.createElement('canvas');
+  const tmpCtx = tmpCanvas.getContext('2d');
+  tmpCanvas.width = contentWidth;
+  tmpCanvas.height = h;
+
+  // Build SVG by converting canvas operations
+  let svg = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+  svg += `<svg xmlns="http://www.w3.org/2000/svg" width="${contentWidth}" height="${h}" viewBox="0 0 ${contentWidth} ${h}" style="font-family: 'Inter', 'JetBrains Mono', monospace;">\n`;
+  svg += `<rect width="100%" height="100%" fill="${CANVAS_BG_C()}"/>\n`;
+
+  // Grid lines
+  svg += `<g stroke="${GRID_C()}" stroke-width="0.5">\n`;
+  let t = 0;
+  while (t <= state.totalDuration) {
+    const x = 20 + t * 60 * state.zoom;
+    svg += `<line x1="${x}" y1="${HEADER_H}" x2="${x}" y2="${h}"/>\n`;
+    t += state.resolution;
+  }
+  svg += `</g>\n`;
+
+  // Row separators
+  svg += `<g stroke="${GRID_C()}" stroke-width="0.5">\n`;
+  for (let i = 0; i <= state.signals.length; i++) {
+    const y = HEADER_H + i * ROW_H;
+    svg += `<line x1="0" y1="${y}" x2="${contentWidth}" y2="${y}"/>\n`;
+  }
+  svg += `</g>\n`;
+
+  // Time axis
+  svg += `<rect x="0" y="0" width="${contentWidth}" height="${HEADER_H}" fill="${CANVAS_BG_C()}"/>\n`;
+  svg += `<line x1="0" y1="${HEADER_H}" x2="${contentWidth}" y2="${HEADER_H}" stroke="${AXIS_C()}"/>\n`;
+  const unitLabel = state.timeUnit === 'us' ? '\u00B5s' : state.timeUnit;
+  t = 0;
+  while (t <= state.totalDuration + 0.001) {
+    const x = 20 + t * 60 * state.zoom;
+    const tRound = Math.round(t * 1000) / 1000;
+    svg += `<text x="${x}" y="${HEADER_H - 10}" text-anchor="middle" fill="${TEXTDIM_C()}" font-size="10">${tRound} ${unitLabel}</text>\n`;
+    svg += `<line x1="${x}" y1="${HEADER_H - 6}" x2="${x}" y2="${HEADER_H}" stroke="${AXIS_C()}" stroke-width="0.5"/>\n`;
+    t += state.resolution;
+  }
+
+  // Signals
+  state.signals.forEach((sig, idx) => {
+    const y0 = HEADER_H + idx * ROW_H;
+    const padTop = y0 + WAVEFORM_PAD;
+    const padBot = y0 + ROW_H - WAVEFORM_PAD;
+    const midY = (padTop + padBot) / 2;
+
+    // Signal label (in SVG we include it since there's no side panel)
+    svg += `<text x="4" y="${midY + 4}" fill="${sig.color}" font-size="11" font-weight="600">${sig.name}</text>\n`;
+
+    if (sig.type === 'digital') {
+      svg += svgDigitalSignal(sig, padTop, padBot, midY);
+    } else if (sig.type === 'clock') {
+      svg += svgClockSignal(sig, padTop, padBot);
+    } else if (sig.type === 'bus') {
+      svg += svgBusSignal(sig, padTop, padBot, midY, contentWidth);
+    } else if (sig.type === 'analog') {
+      svg += svgAnalogSignal(sig, padTop, padBot, midY);
+    }
+  });
+
+  // Markers
+  state.markers.forEach(m => {
+    const x1 = 20 + m.from * 60 * state.zoom;
+    const x2 = 20 + m.to * 60 * state.zoom;
+    const yBase = HEADER_H + (m.row || 0) * ROW_H + ROW_H - 6;
+    const diff = Math.round(Math.abs(m.to - m.from) * 1000) / 1000;
+    const label = m.label ? `${m.label} = ${diff} ${unitLabel}` : `${diff} ${unitLabel}`;
+
+    svg += `<line x1="${x1}" y1="${HEADER_H + (m.row || 0) * ROW_H + WAVEFORM_PAD}" x2="${x1}" y2="${yBase + 4}" stroke="${TEXTDIM_C()}" stroke-dasharray="3,3"/>\n`;
+    svg += `<line x1="${x2}" y1="${HEADER_H + (m.row || 0) * ROW_H + WAVEFORM_PAD}" x2="${x2}" y2="${yBase + 4}" stroke="${TEXTDIM_C()}" stroke-dasharray="3,3"/>\n`;
+    svg += `<line x1="${x1}" y1="${yBase}" x2="${x2}" y2="${yBase}" stroke="${TEXTDIM_C()}"/>\n`;
+    svg += `<line x1="${x1}" y1="${yBase - 5}" x2="${x1}" y2="${yBase + 5}" stroke="${TEXTDIM_C()}"/>\n`;
+    svg += `<line x1="${x2}" y1="${yBase - 5}" x2="${x2}" y2="${yBase + 5}" stroke="${TEXTDIM_C()}"/>\n`;
+    const mx = (x1 + x2) / 2;
+    svg += `<text x="${mx}" y="${yBase - 5}" text-anchor="middle" fill="#aaa" font-size="10">${label}</text>\n`;
+  });
+
+  svg += `</svg>`;
+
+  // Restore
+  state.zoom = savedZoom;
+  state.scrollX = savedScrollX;
+  state.scrollY = savedScrollY;
+
+  downloadBlob(svg, 'timing_diagram.svg', 'image/svg+xml');
+  toast('SVG exported');
+}
+
+function svgDigitalSignal(sig, yHi, yLo, yMid) {
+  let path = '';
+  const steps = sig.data.length;
+  if (!steps) return '';
+
+  let prevState = sig.data[0];
+  let prevY = prevState === 0 ? yLo : prevState === 1 ? yHi : yMid;
+  let x0 = 20;
+  path += `<path d="M${x0},${prevY}`;
+
+  for (let i = 1; i < steps; i++) {
+    const t = i * state.resolution;
+    const x = 20 + t * 60 * state.zoom;
+    const val = sig.data[i];
+    if (val !== prevState) {
+      path += ` L${x - EDGE_SLANT},${prevY}`;
+      const newY = val === 0 ? yLo : val === 1 ? yHi : yMid;
+      path += ` L${x + EDGE_SLANT},${newY}`;
+      prevY = newY;
+    }
+    prevState = val;
+  }
+  const xEnd = 20 + steps * state.resolution * 60 * state.zoom;
+  path += ` L${xEnd},${prevY}" fill="none" stroke="${sig.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+
+  // Special states
+  for (let i = 0; i < steps; i++) {
+    const x1 = 20 + i * state.resolution * 60 * state.zoom;
+    const x2 = 20 + (i + 1) * state.resolution * 60 * state.zoom;
+    if (sig.data[i] === 2) {
+      path += `<line x1="${x1}" y1="${yMid}" x2="${x2}" y2="${yMid}" stroke="${sig.color}" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="4,3"/>\n`;
+    } else if (sig.data[i] === 3) {
+      path += `<rect x="${x1}" y="${yHi}" width="${x2 - x1}" height="${yLo - yHi}" fill="${sig.color}" fill-opacity="0.1"/>\n`;
+      path += `<text x="${(x1 + x2) / 2}" y="${yMid + 4}" text-anchor="middle" fill="${sig.color}" fill-opacity="0.5" font-size="12" font-weight="bold">X</text>\n`;
+    }
+  }
+  return path;
+}
+
+function svgClockSignal(sig, yHi, yLo) {
+  if (sig.period <= 0) return '';
+  let d = '';
+  const dutyFrac = sig.duty / 100;
+  const dt = state.resolution / 10;
+  let t = 0;
+  let first = true;
+  let prevIsHigh = null;
+  while (t <= state.totalDuration) {
+    const tShifted = t - sig.phase;
+    const inPeriod = ((tShifted % sig.period) + sig.period) % sig.period;
+    const isHigh = inPeriod < sig.period * dutyFrac;
+    const x = 20 + t * 60 * state.zoom;
+    const y = isHigh ? yHi : yLo;
+    if (first) { d = `M${x},${y}`; first = false; }
+    else if (prevIsHigh !== null && isHigh !== prevIsHigh) {
+      const prevY = prevIsHigh ? yHi : yLo;
+      d += ` L${x - EDGE_SLANT},${prevY} L${x + EDGE_SLANT},${y}`;
+    }
+    d += ` L${x},${y}`;
+    prevIsHigh = isHigh;
+    t += dt;
+  }
+  return `<path d="${d}" fill="none" stroke="${sig.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+}
+
+function svgBusSignal(sig, yHi, yLo, yMid, w) {
+  let out = '';
+  const regions = sig.busRegions || [];
+  if (!regions.length) return out;
+  const slant = 6;
+  regions.forEach(r => {
+    const x1 = 20 + r.from * 60 * state.zoom;
+    const x2 = 20 + r.to * 60 * state.zoom;
+    out += `<path d="M${x1 + slant},${yHi} L${x2 - slant},${yHi} L${x2},${yMid} L${x2 - slant},${yLo} L${x1 + slant},${yLo} L${x1},${yMid} Z" fill="${sig.color}" fill-opacity="0.08" stroke="${sig.color}" stroke-width="1.5"/>\n`;
+    if (r.label) {
+      out += `<text x="${(x1 + x2) / 2}" y="${yMid + 4}" text-anchor="middle" fill="${sig.color}" font-size="11">${r.label}</text>\n`;
+    }
+  });
+  return out;
+}
+
+function svgAnalogSignal(sig, yHi, yLo, yMid) {
+  const amp = sig.amplitude || 1;
+  const freq = sig.analogFreq || 1;
+  const range = (yLo - yHi) / 2 * amp;
+  let d = '';
+  const dt = state.resolution / 20;
+  let first = true;
+  for (let t = 0; t <= state.totalDuration; t += dt) {
+    const x = 20 + t * 60 * state.zoom;
+    let val = 0;
+    if (sig.waveform === 'sine') val = Math.sin(2 * Math.PI * freq * t);
+    else if (sig.waveform === 'ramp') val = ((t * freq) % 1) * 2 - 1;
+    else if (sig.waveform === 'triangle') { const p = (t * freq) % 1; val = p < 0.5 ? (p * 4 - 1) : (3 - p * 4); }
+    else val = Math.sin(2 * Math.PI * freq * t);
+    const y = yMid - val * range;
+    if (first) { d = `M${x},${y}`; first = false; }
+    else d += ` L${x},${y}`;
+  }
+  return `<path d="${d}" fill="none" stroke="${sig.color}" stroke-width="2"/>\n`;
+}
+
+function exportPNG() {
+  const dpr = 2;
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = Math.max(HEADER_H + state.signals.length * ROW_H + 20, 200);
+  const contentWidth = Math.max(800, state.totalDuration * 60 + 60);
+
+  const tmpCanvas = document.createElement('canvas');
+  tmpCanvas.width = contentWidth * dpr;
+  tmpCanvas.height = h * dpr;
+  const tmpCtx = tmpCanvas.getContext('2d');
+  tmpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Save and modify state for full render
+  const savedZoom = state.zoom;
+  const savedScrollX = state.scrollX;
+  const savedScrollY = state.scrollY;
+  state.zoom = (contentWidth - 60) / (state.totalDuration * 60);
+  state.scrollX = 0;
+  state.scrollY = 0;
+
+  const savedCtx = ctx;
+  const savedCanvas = canvas;
+  ctx = tmpCtx;
+  canvas = tmpCanvas;
+  render();
+  ctx = savedCtx;
+  canvas = savedCanvas;
+
+  state.zoom = savedZoom;
+  state.scrollX = savedScrollX;
+  state.scrollY = savedScrollY;
+
+  tmpCanvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'timing_diagram.png';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('PNG exported (2x resolution)');
+  });
+
+  render(); // Re-render main canvas
+}
+
+async function copyToClipboard() {
+  const dpr = 2;
+  const contentWidth = Math.max(800, state.totalDuration * 60 + 60);
+  const h = Math.max(HEADER_H + state.signals.length * ROW_H + 20, 200);
+
+  const tmpCanvas = document.createElement('canvas');
+  tmpCanvas.width = contentWidth * dpr;
+  tmpCanvas.height = h * dpr;
+  const tmpCtx = tmpCanvas.getContext('2d');
+  tmpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const savedZoom = state.zoom;
+  const savedScrollX = state.scrollX;
+  const savedScrollY = state.scrollY;
+  state.zoom = (contentWidth - 60) / (state.totalDuration * 60);
+  state.scrollX = 0;
+  state.scrollY = 0;
+
+  const savedCtx = ctx;
+  const savedCanvas = canvas;
+  ctx = tmpCtx;
+  canvas = tmpCanvas;
+  render();
+  ctx = savedCtx;
+  canvas = savedCanvas;
+
+  state.zoom = savedZoom;
+  state.scrollX = savedScrollX;
+  state.scrollY = savedScrollY;
+
+  try {
+    const blob = await new Promise(r => tmpCanvas.toBlob(r));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast('Copied to clipboard');
+  } catch (err) {
+    toast('Clipboard copy failed: ' + err.message);
+  }
+  render();
+}
+
+function saveJSON() {
+  const data = {
+    version: 1,
+    timeUnit: state.timeUnit,
+    totalDuration: state.totalDuration,
+    resolution: state.resolution,
+    zoom: state.zoom,
+    signals: state.signals,
+    markers: state.markers,
+  };
+  const json = JSON.stringify(data, null, 2);
+  downloadBlob(json, 'timing_diagram.json', 'application/json');
+  toast('Diagram saved');
+}
+
+function loadJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      pushUndo();
+      state.timeUnit = data.timeUnit || 'us';
+      state.totalDuration = data.totalDuration || 20;
+      state.resolution = data.resolution || 1;
+      state.zoom = data.zoom || 1;
+      state.signals = data.signals || [];
+      state.markers = data.markers || [];
+      state.scrollX = 0;
+      state.scrollY = 0;
+      state.selectedSignal = state.signals.length > 0 ? 0 : -1;
+      state.selectedMarker = -1;
+
+      document.getElementById('timeUnit').value = state.timeUnit;
+      document.getElementById('totalDuration').value = state.totalDuration;
+      document.getElementById('timeRes').value = state.resolution;
+
+      rebuildSignalList();
+      render();
+      toast('Diagram loaded');
+    } catch (err) {
+      toast('Load failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+function toast(msg) {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initCanvas();
+  rebuildSignalList();
+  render();
+
+  // Handle Enter in bus modal
+  document.getElementById('busValueInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') closeBusModal(true);
+    if (e.key === 'Escape') closeBusModal(false);
+  });
+});
+</script>
+<div class="app-footer">&copy; 2026 <a href="https://kyrosengineering.com" target="_blank">Kyros Engineering</a> &mdash; Hardware Product Development</div>
+</body>
+</html>

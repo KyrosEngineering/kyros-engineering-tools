@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kyros Engineering Tools - free, browser-based, no data leaves your machine</title>
+<meta name="description" content="Fifteen free engineering tools that run entirely in your browser: power budget, BOM cost, protocol decode, timing diagrams, filter design, EMC pre-compliance and more.">
+<style>
+  :root { --steel:#0F253E; --teal:#009688; --ink:#1B2733; --muted:#6B7280; --line:#E3E8EE; --bg:#F7F9FB; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background:var(--steel); color:#fff; padding:44px 20px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  header h1 { margin:0 0 10px; font-size:30px; letter-spacing:-0.02em; }
+  header p { margin:0; color:#A9BACD; font-size:17px; max-width:60ch; }
+  main { padding:32px 20px 64px; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
+  a.card { display:block; background:#fff; border:1px solid var(--line); border-radius:10px;
+           padding:16px 18px; text-decoration:none; color:inherit; transition:border-color .15s, transform .15s; }
+  a.card:hover { border-color:var(--teal); transform:translateY(-2px); }
+  a.card h2 { margin:0 0 6px; font-size:17px; color:var(--steel); }
+  a.card p { margin:0; font-size:14px; color:var(--muted); }
+  .note { background:#fff; border:1px solid var(--line); border-left:3px solid var(--teal);
+          border-radius:8px; padding:14px 18px; margin:0 0 26px; font-size:15px; }
+  footer { border-top:1px solid var(--line); margin-top:44px; padding-top:18px;
+           color:var(--muted); font-size:14px; }
+  footer a { color:var(--teal); }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Engineering Tools</h1>
+  <p>Fifteen tools for embedded hardware and firmware work. Each one is a single HTML file that runs entirely in your browser.</p>
+</div></header>
+
+<main class="wrap">
+  <p class="note">
+    <strong>Nothing you type leaves your browser.</strong> No backend, no telemetry, no sign-in.
+    They work offline and on an air-gapped bench, which is usually where you need them.
+  </p>
+
+  <div class="grid">
+    <a class="card" href="tools/power/"><h2>Power Budget Calculator</h2><p>Rail-by-rail current budget, headroom and worst-case totals.</p></a>
+    <a class="card" href="tools/bom/"><h2>BOM Cost Estimator</h2><p>Build cost across quantity breaks, and what actually moves the number.</p></a>
+    <a class="card" href="tools/planner/"><h2>Architecture Planner</h2><p>Blocks and interfaces, before you commit to parts.</p></a>
+    <a class="card" href="tools/firmwareviz/"><h2>FirmwareViz</h2><p>Visualise firmware structure: tasks, states, interactions.</p></a>
+    <a class="card" href="tools/compliance/"><h2>Firmware Compliance Checker</h2><p>Firmware practice against regulated-device expectations.</p></a>
+    <a class="card" href="tools/coverage/"><h2>Test Coverage Analyzer</h2><p>Where the tests are, and where they aren't.</p></a>
+    <a class="card" href="tools/decoder/"><h2>Protocol Decoder</h2><p>Turn captured bus traffic into fields you can read.</p></a>
+    <a class="card" href="tools/timing/"><h2>Timing Diagram Editor</h2><p>Draw and export timing diagrams for a datasheet or review.</p></a>
+    <a class="card" href="tools/eetoolbox/"><h2>EE Toolbox</h2><p>Dividers, RC, current limits, conversions - the everyday ones.</p></a>
+    <a class="card" href="tools/filter/"><h2>Filter Designer Pro</h2><p>Analogue filter design with the response plotted live.</p></a>
+    <a class="card" href="tools/sensor/"><h2>Sensor Signal Conditioner</h2><p>Front-end gain, offset, range and noise for a sensor.</p></a>
+    <a class="card" href="tools/emc/"><h2>EMC Pre-Compliance Checker</h2><p>Catch what's cheap now and expensive at the test house.</p></a>
+    <a class="card" href="tools/dfm/"><h2>DFM ScoreCard</h2><p>Score a design for manufacturability before the fab quotes it.</p></a>
+    <a class="card" href="tools/harness/"><h2>Wire Harness Designer</h2><p>Connectors, wire gauge, lengths and labels.</p></a>
+    <a class="card" href="tools/regulatory/"><h2>Regulatory Pathway Finder</h2><p>Which approval route the product is actually on.</p></a>
+  </div>
+
+  <footer>
+    MIT licensed - fork them, embed them, no attribution required.
+    Source: <a href="https://github.com/KyrosEngineering/kyros-engineering-tools">github.com/KyrosEngineering/kyros-engineering-tools</a>.
+    Built by <a href="https://kyrosengineering.com">Kyros Engineering</a>.
+  </footer>
+</main>
+</body>
+</html>

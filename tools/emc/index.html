@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMC Pre-Compliance Checker — Kyros Engineering</title>
+<style>
+/* ── Reset & Base ────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#1a1a1a;--surface:#222;--surface2:#2a2a2a;--surface3:#333;
+  --accent:#E53935;--accent-dark:#C62828;--accent-light:#EF5350;
+  --text:#e0e0e0;--text-dim:#999;--text-bright:#fff;
+  --green:#4caf50;--yellow:#ffc107;--orange:#ff9800;--red:#f44336;
+  --radius:12px;--shadow:0 2px 12px rgba(0,0,0,.4);
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --heading:'Montserrat','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --border:#333;
+  --input-bg:#2a2a2a;--card-bg:#252525;--header-bg:#111;
+  --canvas-bg:#1e1e1e;--grid-color:#333;--axis-color:#555;
+  --crosshair-bg:rgba(30,30,30,.95);--scrollbar-track:#222;--scrollbar-thumb:#555;
+  --mag-color:#42a5f5;--phase-color:#ef5350;--step-color:#66bb6a;--gd-color:#ab47bc;
+  --logo-filter:brightness(0) invert(1);
+  --tab-active-text:#fff;--btn-active-text:#fff;
+}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+a{color:var(--accent);text-decoration:none}
+
+/* ── Header ──────────────────────────────────────────────── */
+.header{background:var(--header-bg);border-bottom:1px solid var(--border);padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.header-left{display:flex;align-items:center;gap:16px}
+.header-logo img{height:28px;display:block;filter:var(--logo-filter)}
+.header-divider{width:1px;height:24px;background:var(--border)}
+.header h1{font-size:17px;font-weight:600;color:var(--text-bright);letter-spacing:-.02em;font-family:var(--heading)}
+.header h1 span{display:none}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:1rem}
+.header-right a.brand-link{font-size:10px;color:var(--accent);text-decoration:none;text-transform:uppercase;letter-spacing:2px;font-weight:600;transition:.2s}
+.header-right a.brand-link:hover{color:var(--accent-light)}
+.header-right .badge{background:var(--surface2);color:var(--text-dim);font-size:.75rem;padding:.3rem .8rem;border-radius:20px;border:1px solid var(--border)}
+
+/* ── Theme Picker ──────────────────────────────────────────── */
+.theme-picker{position:relative}
+.theme-btn{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:2px;color:var(--text-dim);font-family:var(--font);font-size:11px;cursor:pointer;transition:.2s;white-space:nowrap}
+.theme-btn:hover{border-color:var(--accent);color:var(--text)}
+.theme-btn svg{width:14px;height:14px;opacity:.7}
+.theme-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.theme-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:180px;padding:4px;z-index:100;display:none}
+.theme-menu.open{display:block}
+.theme-option{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:2px;cursor:pointer;font-size:12px;color:var(--text-dim);transition:.15s;border:none;background:none;width:100%;font-family:var(--font);text-align:left}
+.theme-option:hover{background:var(--surface2);color:var(--text)}
+.theme-option.active{color:var(--accent);font-weight:600}
+.theme-option .swatch{display:flex;gap:2px;flex-shrink:0}
+.theme-option .swatch span{width:10px;height:10px;border-radius:2px;border:1px solid rgba(128,128,128,.3)}
+
+/* ── Footer ──────────────────────────────────────────────── */
+.app-footer{text-align:center;padding:8px 20px;font-size:11px;color:var(--text-dim);background:var(--header-bg);border-top:1px solid var(--border)}
+.app-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.app-footer a:hover{color:var(--accent-light)}
+
+/* ── Layout ──────────────────────────────────────────────── */
+.app{display:flex;flex:1;overflow:hidden}
+.main{flex:1;overflow-y:auto;padding:2rem;max-height:calc(100vh - 60px)}
+.sidebar{width:320px;background:var(--surface);border-left:1px solid var(--border);padding:1.5rem;overflow-y:auto;max-height:calc(100vh - 60px);display:flex;flex-direction:column;gap:1.5rem}
+
+/* ── Progress Bar ────────────────────────────────────────── */
+.progress-bar{display:flex;align-items:center;gap:0;margin-bottom:2rem;padding:0 1rem}
+.progress-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative}
+.progress-step .dot{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:2px solid var(--surface3);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;color:var(--text-dim);transition:all .3s;z-index:2;position:relative}
+.progress-step.active .dot{background:var(--accent);border-color:var(--accent);color:#121212}
+.progress-step.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.progress-step .lbl{font-size:.7rem;color:var(--text-dim);margin-top:.4rem;text-align:center;white-space:nowrap}
+.progress-step.active .lbl{color:var(--accent);font-weight:600}
+.progress-step.done .lbl{color:var(--green)}
+.progress-line{flex:1;height:2px;background:var(--surface3);margin:0 -4px;position:relative;top:-10px;z-index:1}
+.progress-line.done{background:var(--green)}
+
+/* ── Wizard Section ──────────────────────────────────────── */
+.wizard-section{display:none;animation:fadeIn .3s}
+.wizard-section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-size:1.5rem;font-weight:700;color:var(--text-bright);margin-bottom:.4rem;font-family:var(--heading)}
+.section-sub{color:var(--text-dim);margin-bottom:1.5rem;font-size:.9rem}
+
+/* ── Form Controls ───────────────────────────────────────── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:.35rem}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:.8rem;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em}
+.form-group input,.form-group select{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:.65rem .85rem;color:var(--text);font-size:.95rem;font-family:var(--font);outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.form-group input::placeholder{color:var(--text-dim)}
+.form-group select option{background:var(--surface2)}
+
+.checkbox-group{display:flex;flex-wrap:wrap;gap:.6rem;grid-column:1/-1}
+.chip{display:flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--surface3);border-radius:20px;padding:.4rem .9rem;cursor:pointer;font-size:.85rem;transition:all .2s;user-select:none}
+.chip:hover{border-color:var(--accent-dark)}
+.chip.selected{background:rgba(229,57,53,.15);border-color:var(--accent);color:var(--accent)}
+.chip input{display:none}
+
+.toggle-row{display:flex;align-items:center;gap:.8rem;padding:.4rem 0}
+.toggle-row label{font-size:.9rem;color:var(--text);flex:1}
+.toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.toggle input{display:none}
+.toggle .slider{position:absolute;inset:0;background:var(--surface3);border-radius:12px;transition:.3s}
+.toggle .slider::before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:var(--text-dim);left:3px;top:3px;transition:.3s}
+.toggle input:checked+.slider{background:var(--accent)}
+.toggle input:checked+.slider::before{background:var(--text-bright);transform:translateX(20px)}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn-row{display:flex;gap:1rem;margin-top:2rem;justify-content:flex-end}
+.btn{padding:.7rem 1.6rem;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .2s}
+.btn-primary{background:var(--accent);color:var(--btn-active-text)}.btn-primary:hover{background:var(--accent-dark)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--surface3)}.btn-secondary:hover{background:var(--surface3)}
+.btn-danger{background:var(--red);color:var(--btn-active-text)}.btn-danger:hover{opacity:.85}
+.btn-success{background:var(--green);color:var(--btn-active-text)}.btn-success:hover{opacity:.85}
+
+/* ── Sidebar Gauge ───────────────────────────────────────── */
+.gauge-container{text-align:center}
+.gauge-container h3{font-size:.85rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem}
+#gaugeCanvas{display:block;margin:0 auto}
+.gauge-score{font-size:3rem;font-weight:800;text-align:center;margin-top:-.5rem}
+.gauge-label{text-align:center;font-size:.9rem;font-weight:600;margin-top:.2rem}
+.gauge-sublabel{text-align:center;font-size:.75rem;color:var(--text-dim);margin-top:.2rem}
+
+/* ── Sidebar Stats ───────────────────────────────────────── */
+.risk-stats{display:flex;flex-direction:column;gap:.6rem}
+.risk-stat{display:flex;align-items:center;gap:.7rem;padding:.5rem .7rem;background:var(--surface2);border-radius:8px}
+.risk-stat .icon{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.risk-stat .label{flex:1;font-size:.85rem}
+.risk-stat .count{font-weight:700;font-size:1rem}
+
+/* ── Sidebar Issue Mini List ─────────────────────────────── */
+.sidebar-issues{flex:1;overflow-y:auto}
+.sidebar-issues h3{font-size:.85rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem}
+.mini-issue{padding:.5rem .7rem;background:var(--surface2);border-radius:8px;margin-bottom:.4rem;border-left:3px solid var(--surface3);font-size:.8rem;line-height:1.3}
+.mini-issue.critical{border-left-color:var(--red)}
+.mini-issue.high{border-left-color:var(--orange)}
+.mini-issue.medium{border-left-color:var(--yellow)}
+.mini-issue.low{border-left-color:var(--green)}
+
+/* ── Results Page ────────────────────────────────────────── */
+.results-header{display:flex;gap:2rem;align-items:flex-start;margin-bottom:2rem;flex-wrap:wrap}
+.results-gauge{flex-shrink:0}
+.results-summary{flex:1;min-width:280px}
+.results-summary h2{font-size:1.8rem;font-weight:800;color:var(--text-bright);margin-bottom:.5rem;font-family:var(--heading)}
+.results-summary .verdict{font-size:1.1rem;font-weight:600;padding:.4rem 1rem;border-radius:8px;display:inline-block;margin-bottom:1rem}
+.verdict-pass{background:rgba(76,175,80,.15);color:var(--green)}
+.verdict-caution{background:rgba(255,193,7,.15);color:var(--yellow)}
+.verdict-fail{background:rgba(244,67,54,.15);color:var(--red)}
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-top:1rem}
+.stat-card{background:var(--surface2);border-radius:8px;padding:.8rem;text-align:center}
+.stat-card .num{font-size:1.6rem;font-weight:800}
+.stat-card .lbl{font-size:.7rem;color:var(--text-dim);text-transform:uppercase;margin-top:.2rem}
+
+/* ── Issue Cards ─────────────────────────────────────────── */
+.filter-bar{display:flex;gap:.6rem;margin-bottom:1.2rem;flex-wrap:wrap}
+.filter-btn{padding:.35rem .9rem;border-radius:20px;font-size:.8rem;cursor:pointer;border:1px solid var(--surface3);background:var(--surface2);color:var(--text-dim);font-family:var(--font);transition:all .2s}
+.filter-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(229,57,53,.1)}
+.issue-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:1rem}
+.issue-card{background:var(--surface);border-radius:var(--radius);padding:1.2rem;border-left:4px solid var(--surface3);transition:transform .15s}
+.issue-card:hover{transform:translateY(-2px)}
+.issue-card.critical{border-left-color:var(--red)}
+.issue-card.high{border-left-color:var(--orange)}
+.issue-card.medium{border-left-color:var(--yellow)}
+.issue-card.low{border-left-color:var(--green)}
+.issue-card .sev-badge{display:inline-block;font-size:.7rem;font-weight:700;text-transform:uppercase;padding:.2rem .6rem;border-radius:4px;margin-bottom:.5rem}
+.sev-critical{background:rgba(244,67,54,.15);color:var(--red)}
+.sev-high{background:rgba(255,152,0,.15);color:var(--orange)}
+.sev-medium{background:rgba(255,193,7,.15);color:var(--yellow)}
+.sev-low{background:rgba(76,175,80,.15);color:var(--green)}
+.issue-card h4{font-size:1rem;font-weight:600;color:var(--text-bright);margin-bottom:.5rem;line-height:1.3}
+.issue-card .freq{font-size:.8rem;color:var(--accent);margin-bottom:.5rem}
+.issue-card .remediation{font-size:.85rem;color:var(--text-dim);line-height:1.5;margin-bottom:.5rem;padding:.5rem;background:var(--surface2);border-radius:6px}
+.issue-card .remediation strong{color:var(--text);font-weight:600}
+.issue-card .std-ref{font-size:.75rem;color:var(--text-dim);font-style:italic}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .form-grid{grid-template-columns:1fr}
+  .stat-cards{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+<!-- Google Analytics (GA4) -->
+<script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────── -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo"><img src="https://kyrosengineering.com/kyros-logo-black.png" alt="Kyros Engineering"></div>
+    <div class="header-divider"></div>
+    <h1>EMC Pre-Compliance Checker</h1>
+  </div>
+  <div class="header-right">
+    <div class="theme-picker">
+      <button class="theme-btn" onclick="toggleThemeMenu()" id="themeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span id="themeName">Kyros Noir</span>
+      </button>
+      <div class="theme-menu" id="themeMenu"></div>
+    </div>
+    <a class="brand-link" href="https://kyrosengineering.com" target="_blank">kyrosengineering.com</a>
+    <div class="badge">v1.0</div>
+    <div class="badge" id="riskBadge" style="display:none">Score: --</div>
+  </div>
+</div>
+
+<!-- ── App Layout ──────────────────────────────────────────── -->
+<div class="app">
+<div class="main" id="mainArea">
+
+  <!-- Progress Bar -->
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-step active" data-step="1"><div class="dot">1</div><div class="lbl">Clocks & Signals</div></div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="2"><div class="dot">2</div><div class="lbl">PCB Design</div></div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="3"><div class="dot">3</div><div class="lbl">Enclosure</div></div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="4"><div class="dot">4</div><div class="lbl">Power Supply</div></div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="5"><div class="dot">5</div><div class="lbl">Regulatory</div></div>
+  </div>
+
+  <!-- ── Section 1: Clock & Signal Sources ──────────────────── -->
+  <div class="wizard-section active" id="section1">
+    <div class="section-title">Clock & Signal Sources</div>
+    <div class="section-sub">Identify the highest-frequency signals and edge rates in your design.</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Primary Clock Frequency (MHz)</label>
+        <input type="number" id="clockFreq" placeholder="e.g. 100" min="0" step="any" value="">
+      </div>
+      <div class="form-group">
+        <label>Number of Clock Domains</label>
+        <input type="number" id="clockDomains" placeholder="e.g. 3" min="1" value="">
+      </div>
+      <div class="form-group">
+        <label>Fastest Edge Rate (ns) — Rise/Fall</label>
+        <input type="number" id="edgeRate" placeholder="e.g. 1.5" min="0" step="any" value="">
+      </div>
+      <div class="form-group">
+        <label>Switching Supply Frequency (kHz)</label>
+        <input type="number" id="switchFreq" placeholder="e.g. 500" min="0" step="any" value="">
+      </div>
+      <div class="form-group full">
+        <label>High-Speed Interfaces Present</label>
+        <div class="checkbox-group" id="hsInterfaces">
+          <label class="chip"><input type="checkbox" value="USB"> USB</label>
+          <label class="chip"><input type="checkbox" value="Ethernet"> Ethernet</label>
+          <label class="chip"><input type="checkbox" value="HDMI"> HDMI</label>
+          <label class="chip"><input type="checkbox" value="PCIe"> PCIe</label>
+          <label class="chip"><input type="checkbox" value="DDR"> DDR</label>
+          <label class="chip"><input type="checkbox" value="SPI>10MHz"> SPI &gt;10 MHz</label>
+          <label class="chip"><input type="checkbox" value="LVDS"> LVDS</label>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goStep(2)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ── Section 2: PCB Design ──────────────────────────────── -->
+  <div class="wizard-section" id="section2">
+    <div class="section-title">PCB Design</div>
+    <div class="section-sub">Board stackup and signal integrity measures.</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Layer Count</label>
+        <select id="layerCount">
+          <option value="1">1-layer</option>
+          <option value="2" selected>2-layer</option>
+          <option value="4">4-layer</option>
+          <option value="6">6-layer</option>
+          <option value="8">8+ layer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Board Size (mm x mm)</label>
+        <input type="text" id="boardSize" placeholder="e.g. 100x80" value="">
+      </div>
+      <div class="form-group full" style="gap:.8rem">
+        <label style="margin-bottom:.3rem">Design Features</label>
+        <div class="toggle-row"><label>Continuous ground plane?</label><label class="toggle"><input type="checkbox" id="groundPlane"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Controlled impedance traces?</label><label class="toggle"><input type="checkbox" id="controlledImpedance"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Via stitching around high-speed signals?</label><label class="toggle"><input type="checkbox" id="viaStitching"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Separate analog/digital ground regions?</label><label class="toggle"><input type="checkbox" id="splitGround"><span class="slider"></span></label></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(1)">&larr; Back</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ── Section 3: Enclosure & Shielding ───────────────────── -->
+  <div class="wizard-section" id="section3">
+    <div class="section-title">Enclosure & Shielding</div>
+    <div class="section-sub">Enclosure type, cable characteristics, and external filtering.</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Enclosure Type</label>
+        <select id="enclosureType">
+          <option value="none">None (open board)</option>
+          <option value="plastic">Plastic</option>
+          <option value="metal_apertures">Metal with apertures / slots</option>
+          <option value="metal">Fully sealed metal</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Max Cable Length (m)</label>
+        <input type="number" id="cableLength" placeholder="e.g. 2" min="0" step="any" value="">
+      </div>
+      <div class="form-group full">
+        <label>Cable Types Present</label>
+        <div class="checkbox-group" id="cableTypes">
+          <label class="chip"><input type="checkbox" value="USB"> USB</label>
+          <label class="chip"><input type="checkbox" value="Ethernet"> Ethernet</label>
+          <label class="chip"><input type="checkbox" value="Power"> Power</label>
+          <label class="chip"><input type="checkbox" value="CustomHarness"> Custom Harness</label>
+          <label class="chip"><input type="checkbox" value="Antenna"> Antenna / RF</label>
+        </div>
+      </div>
+      <div class="form-group full" style="gap:.8rem">
+        <label style="margin-bottom:.3rem">Cable & Connector Measures</label>
+        <div class="toggle-row"><label>Shielded cables?</label><label class="toggle"><input type="checkbox" id="shieldedCables"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Ferrite beads on cables?</label><label class="toggle"><input type="checkbox" id="ferriteBeads"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Connector filtering (filtered connectors / pi-filters)?</label><label class="toggle"><input type="checkbox" id="connectorFiltering"><span class="slider"></span></label></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(2)">&larr; Back</button>
+      <button class="btn btn-primary" onclick="goStep(4)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ── Section 4: Power Supply ────────────────────────────── -->
+  <div class="wizard-section" id="section4">
+    <div class="section-title">Power Supply</div>
+    <div class="section-sub">Power input topology and protection measures.</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Input Power Type</label>
+        <select id="powerType">
+          <option value="battery">Battery / DC (low voltage)</option>
+          <option value="dc_external">External DC adapter</option>
+          <option value="ac_mains" selected>AC Mains (110/220 V)</option>
+        </select>
+      </div>
+      <div class="form-group full" style="gap:.8rem">
+        <label style="margin-bottom:.3rem">Power Design Features</label>
+        <div class="toggle-row"><label>Switching regulator(s) on board?</label><label class="toggle"><input type="checkbox" id="switchingReg" checked><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Input EMI filter (LC / pi-filter)?</label><label class="toggle"><input type="checkbox" id="inputFilter"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>Common-mode choke on power input?</label><label class="toggle"><input type="checkbox" id="cmChoke"><span class="slider"></span></label></div>
+        <div class="toggle-row"><label>TVS / ESD protection on external ports?</label><label class="toggle"><input type="checkbox" id="tvsProtection"><span class="slider"></span></label></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(3)">&larr; Back</button>
+      <button class="btn btn-primary" onclick="goStep(5)">Next &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ── Section 5: Regulatory Target ───────────────────────── -->
+  <div class="wizard-section" id="section5">
+    <div class="section-title">Regulatory Target</div>
+    <div class="section-sub">Which standards and classification does your product target?</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Primary Standard</label>
+        <select id="regStandard">
+          <option value="fcc15b">FCC Part 15B</option>
+          <option value="en55032">CE / EN 55032</option>
+          <option value="cispr32">CISPR 32</option>
+          <option value="iec61000">IEC 61000-4-x (Immunity)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Class</label>
+        <select id="regClass">
+          <option value="B">Class B (Residential)</option>
+          <option value="A">Class A (Industrial)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Product Type</label>
+        <select id="productType">
+          <option value="consumer">Consumer Electronics</option>
+          <option value="industrial">Industrial</option>
+          <option value="medical">Medical Device</option>
+          <option value="automotive">Automotive</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(4)">&larr; Back</button>
+      <button class="btn btn-success" onclick="runAnalysis()">&#9889; Run Analysis</button>
+    </div>
+  </div>
+
+  <!-- ── Results Page ───────────────────────────────────────── -->
+  <div class="wizard-section" id="sectionResults" style="max-width:100%">
+    <div class="results-header">
+      <div class="results-gauge"><canvas id="resultsGauge" width="200" height="130"></canvas>
+        <div class="gauge-score" id="resultsScore" style="font-size:2.4rem">--</div>
+        <div class="gauge-label" id="resultsLabel">Analyzing...</div>
+      </div>
+      <div class="results-summary">
+        <h2>EMC Risk Assessment</h2>
+        <div class="verdict" id="resultsVerdict"></div>
+        <div id="resultsSummaryText" style="color:var(--text-dim);font-size:.9rem;line-height:1.6;margin-bottom:.8rem"></div>
+        <div class="stat-cards" id="statCards"></div>
+      </div>
+      <div style="display:flex;gap:.6rem;flex-direction:column;align-self:flex-start">
+        <button class="btn btn-primary" onclick="downloadReport()">&#128196; Download Report</button>
+        <button class="btn btn-secondary" onclick="resetForm()">&#8634; New Assessment</button>
+      </div>
+    </div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="issue-grid" id="issueGrid"></div>
+  </div>
+
+</div><!-- main -->
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<div class="sidebar">
+  <div class="gauge-container">
+    <h3>Live Risk Score</h3>
+    <canvas id="gaugeCanvas" width="240" height="150"></canvas>
+    <div class="gauge-score" id="liveScore">0</div>
+    <div class="gauge-label" id="liveLabel">Awaiting input...</div>
+    <div class="gauge-sublabel" id="liveSub"></div>
+  </div>
+  <div class="risk-stats" id="riskStats">
+    <div class="risk-stat"><div class="icon" style="background:var(--red)"></div><div class="label">Critical</div><div class="count" id="cntCrit">0</div></div>
+    <div class="risk-stat"><div class="icon" style="background:var(--orange)"></div><div class="label">High</div><div class="count" id="cntHigh">0</div></div>
+    <div class="risk-stat"><div class="icon" style="background:var(--yellow)"></div><div class="label">Medium</div><div class="count" id="cntMed">0</div></div>
+    <div class="risk-stat"><div class="icon" style="background:var(--green)"></div><div class="label">Low</div><div class="count" id="cntLow">0</div></div>
+  </div>
+  <div class="sidebar-issues" id="sidebarIssues">
+    <h3>Top Issues</h3>
+    <div style="color:var(--text-dim);font-size:.8rem">Fill in design parameters to see live risk analysis</div>
+  </div>
+</div>
+</div><!-- app -->
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════
+   KYROS THEME ENGINE (modular — copy to any Kyros app)
+   ═══════════════════════════════════════════════════════════════ */
+const KYROS_THEMES = {
+  'kyros-noir': {
+    name: 'Kyros Noir', dark: true,
+    colors: { bg:'#1a1a1a', surface:'#222', surface2:'#2a2a2a', surface3:'#333',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#e0e0e0', 'text-dim':'#999', 'text-bright':'#fff',
+      red:'#E53935', green:'#66bb6a', blue:'#42a5f5', purple:'#ab47bc', cyan:'#26c6da', orange:'#ffa726',
+      border:'#333', 'input-bg':'#2a2a2a', 'card-bg':'#252525', 'header-bg':'#111',
+      'canvas-bg':'#1e1e1e', 'grid-color':'#333', 'axis-color':'#555',
+      'crosshair-bg':'rgba(30,30,30,.95)', 'scrollbar-track':'#222', 'scrollbar-thumb':'#555',
+      'mag-color':'#42a5f5', 'phase-color':'#ef5350', 'step-color':'#66bb6a', 'gd-color':'#ab47bc',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#1a1a1a','#E53935','#42a5f5']
+  },
+  'kyros-light': {
+    name: 'Kyros Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f5f5f5', surface2:'#eee', surface3:'#e0e0e0',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#1a1a1a', 'text-dim':'#666', 'text-bright':'#1a1a1a',
+      red:'#E53935', green:'#2e7d32', blue:'#1565c0', purple:'#6a1b9a', cyan:'#00838f', orange:'#e65100',
+      border:'#ddd', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#fff',
+      'canvas-bg':'#fff', 'grid-color':'#e0e0e0', 'axis-color':'#999',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#ccc',
+      'mag-color':'#1565c0', 'phase-color':'#E53935', 'step-color':'#2e7d32', 'gd-color':'#6a1b9a',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#E53935','#1565c0']
+  },
+  'monokai': {
+    name: 'Monokai', dark: true,
+    colors: { bg:'#272822', surface:'#2e2e28', surface2:'#3e3d32', surface3:'#49483e',
+      accent:'#f92672', 'accent-dark':'#d81b60', 'accent-light':'#ff4081',
+      text:'#f8f8f2', 'text-dim':'#75715e', 'text-bright':'#f8f8f2',
+      red:'#f92672', green:'#a6e22e', blue:'#66d9ef', purple:'#ae81ff', cyan:'#66d9ef', orange:'#fd971f',
+      border:'#49483e', 'input-bg':'#3e3d32', 'card-bg':'#2e2e28', 'header-bg':'#1e1e19',
+      'canvas-bg':'#272822', 'grid-color':'#3e3d32', 'axis-color':'#75715e',
+      'crosshair-bg':'rgba(39,40,34,.95)', 'scrollbar-track':'#2e2e28', 'scrollbar-thumb':'#75715e',
+      'mag-color':'#66d9ef', 'phase-color':'#f92672', 'step-color':'#a6e22e', 'gd-color':'#ae81ff',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#272822','#f92672','#a6e22e']
+  },
+  'dracula': {
+    name: 'Dracula', dark: true,
+    colors: { bg:'#282a36', surface:'#2c2e3a', surface2:'#343746', surface3:'#44475a',
+      accent:'#bd93f9', 'accent-dark':'#9b6dff', 'accent-light':'#d4b8ff',
+      text:'#f8f8f2', 'text-dim':'#6272a4', 'text-bright':'#f8f8f2',
+      red:'#ff5555', green:'#50fa7b', blue:'#8be9fd', purple:'#bd93f9', cyan:'#8be9fd', orange:'#ffb86c',
+      border:'#44475a', 'input-bg':'#343746', 'card-bg':'#2c2e3a', 'header-bg':'#21222c',
+      'canvas-bg':'#282a36', 'grid-color':'#44475a', 'axis-color':'#6272a4',
+      'crosshair-bg':'rgba(40,42,54,.95)', 'scrollbar-track':'#2c2e3a', 'scrollbar-thumb':'#6272a4',
+      'mag-color':'#8be9fd', 'phase-color':'#ff5555', 'step-color':'#50fa7b', 'gd-color':'#bd93f9',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#282a36' },
+    swatches: ['#282a36','#bd93f9','#50fa7b']
+  },
+  'solarized': {
+    name: 'Solarized Dark', dark: true,
+    colors: { bg:'#002b36', surface:'#073642', surface2:'#0a4050', surface3:'#1a5566',
+      accent:'#cb4b16', 'accent-dark':'#b33e0e', 'accent-light':'#e06030',
+      text:'#839496', 'text-dim':'#586e75', 'text-bright':'#eee8d5',
+      red:'#dc322f', green:'#859900', blue:'#268bd2', purple:'#6c71c4', cyan:'#2aa198', orange:'#cb4b16',
+      border:'#073642', 'input-bg':'#073642', 'card-bg':'#073642', 'header-bg':'#001e28',
+      'canvas-bg':'#002b36', 'grid-color':'#073642', 'axis-color':'#586e75',
+      'crosshair-bg':'rgba(0,43,54,.95)', 'scrollbar-track':'#073642', 'scrollbar-thumb':'#586e75',
+      'mag-color':'#268bd2', 'phase-color':'#dc322f', 'step-color':'#859900', 'gd-color':'#6c71c4',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fdf6e3', 'btn-active-text':'#fdf6e3' },
+    swatches: ['#002b36','#cb4b16','#268bd2']
+  },
+  'nord': {
+    name: 'Nord', dark: true,
+    colors: { bg:'#2e3440', surface:'#3b4252', surface2:'#434c5e', surface3:'#4c566a',
+      accent:'#88c0d0', 'accent-dark':'#6ba8bb', 'accent-light':'#a3d4e0',
+      text:'#d8dee9', 'text-dim':'#7b88a1', 'text-bright':'#eceff4',
+      red:'#bf616a', green:'#a3be8c', blue:'#81a1c1', purple:'#b48ead', cyan:'#88c0d0', orange:'#d08770',
+      border:'#3b4252', 'input-bg':'#3b4252', 'card-bg':'#3b4252', 'header-bg':'#242933',
+      'canvas-bg':'#2e3440', 'grid-color':'#3b4252', 'axis-color':'#4c566a',
+      'crosshair-bg':'rgba(46,52,64,.95)', 'scrollbar-track':'#3b4252', 'scrollbar-thumb':'#4c566a',
+      'mag-color':'#81a1c1', 'phase-color':'#bf616a', 'step-color':'#a3be8c', 'gd-color':'#b48ead',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#2e3440', 'btn-active-text':'#2e3440' },
+    swatches: ['#2e3440','#88c0d0','#a3be8c']
+  },
+  'github-light': {
+    name: 'GitHub Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f6f8fa', surface2:'#ebedf0', surface3:'#d8dce0',
+      accent:'#0969da', 'accent-dark':'#0550ae', 'accent-light':'#218bff',
+      text:'#1f2328', 'text-dim':'#656d76', 'text-bright':'#1f2328',
+      red:'#cf222e', green:'#1a7f37', blue:'#0969da', purple:'#8250df', cyan:'#0e7c86', orange:'#bf5700',
+      border:'#d1d9e0', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#f6f8fa',
+      'canvas-bg':'#fff', 'grid-color':'#e8ebee', 'axis-color':'#adb5bd',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#c5c5c5',
+      'mag-color':'#0969da', 'phase-color':'#cf222e', 'step-color':'#1a7f37', 'gd-color':'#8250df',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#0969da','#1a7f37']
+  }
+};
+
+function applyTheme(themeId) {
+  const theme = KYROS_THEMES[themeId];
+  if (!theme) return;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(theme.colors)) root.style.setProperty('--' + k, v);
+  localStorage.setItem('kyros-theme', themeId);
+  document.getElementById('themeName').textContent = theme.name;
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === themeId);
+  });
+  if (typeof updateLiveScore === 'function') updateLiveScore();
+}
+
+function getCanvasColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--canvas-bg').trim(),
+    grid: s.getPropertyValue('--grid-color').trim(),
+    axis: s.getPropertyValue('--axis-color').trim(),
+    mag: s.getPropertyValue('--mag-color').trim(),
+    phase: s.getPropertyValue('--phase-color').trim(),
+    step: s.getPropertyValue('--step-color').trim(),
+    gd: s.getPropertyValue('--gd-color').trim(),
+    accent: s.getPropertyValue('--accent').trim(),
+    text: s.getPropertyValue('--text').trim(),
+    textDim: s.getPropertyValue('--text-dim').trim(),
+  };
+}
+
+function buildThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.innerHTML = '';
+  for (const [id, theme] of Object.entries(KYROS_THEMES)) {
+    const btn = document.createElement('button');
+    btn.className = 'theme-option';
+    btn.dataset.theme = id;
+    const swatchHtml = theme.swatches.map(c => '<span style="background:'+c+'"></span>').join('');
+    btn.innerHTML = '<div class="swatch">'+swatchHtml+'</div>' + theme.name;
+    btn.onclick = () => { applyTheme(id); toggleThemeMenu(); };
+    menu.appendChild(btn);
+  }
+}
+
+function toggleThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.theme-picker')) {
+    document.getElementById('themeMenu').classList.remove('open');
+  }
+});
+
+(function initTheme() {
+  buildThemeMenu();
+  const saved = localStorage.getItem('kyros-theme') || 'kyros-noir';
+  applyTheme(saved);
+})();
+
+/* Dynamic canvas color getters */
+function ACCENT_C()  { return getCanvasColors().accent; }
+function GRID_C()    { return getCanvasColors().grid; }
+function AXIS_C()    { return getCanvasColors().axis; }
+function MAG_C()     { return getCanvasColors().mag; }
+function PHASE_C()   { return getCanvasColors().phase; }
+function STEP_C()    { return getCanvasColors().step; }
+function GD_C()      { return getCanvasColors().gd; }
+function CANVAS_BG_C(){ return getCanvasColors().bg; }
+function TEXT_C()    { return getCanvasColors().text; }
+function TEXTDIM_C() { return getCanvasColors().textDim; }
+
+/* ================================================================
+   EMC Pre-Compliance Checker — Analysis Engine
+   All rule evaluation is client-side JavaScript.
+   ================================================================ */
+
+const SPEED_OF_LIGHT = 3e8; // m/s
+
+// ── Helpers ────────────────────────────────────────────────
+function val(id) { return document.getElementById(id).value; }
+function num(id) { const v = parseFloat(val(id)); return isNaN(v) ? 0 : v; }
+function bool(id) { return document.getElementById(id).checked; }
+function chips(containerId) {
+  return [...document.querySelectorAll('#'+containerId+' input:checked')].map(c=>c.value);
+}
+function formatFreq(hz) {
+  if (hz >= 1e9) return (hz/1e9).toFixed(1)+' GHz';
+  if (hz >= 1e6) return (hz/1e6).toFixed(1)+' MHz';
+  if (hz >= 1e3) return (hz/1e3).toFixed(1)+' kHz';
+  return hz.toFixed(0)+' Hz';
+}
+
+// ── Chip toggle UI ─────────────────────────────────────────
+document.querySelectorAll('.chip input').forEach(cb => {
+  cb.addEventListener('change', () => {
+    cb.closest('.chip').classList.toggle('selected', cb.checked);
+    updateLiveScore();
+  });
+});
+// Toggle change listeners
+document.querySelectorAll('.toggle input').forEach(t => t.addEventListener('change', updateLiveScore));
+document.querySelectorAll('input[type=number],input[type=text],select').forEach(el => el.addEventListener('input', updateLiveScore));
+
+// ── Wizard Navigation ──────────────────────────────────────
+let currentStep = 1;
+function goStep(n) {
+  document.querySelectorAll('.wizard-section').forEach(s => s.classList.remove('active'));
+  document.getElementById(n === 6 ? 'sectionResults' : 'section'+n).classList.add('active');
+  currentStep = n;
+  // Update progress
+  document.querySelectorAll('.progress-step').forEach(s => {
+    const sn = parseInt(s.dataset.step);
+    s.classList.remove('active','done');
+    if (sn === n) s.classList.add('active');
+    else if (sn < n) s.classList.add('done');
+  });
+  document.querySelectorAll('.progress-line').forEach((l,i) => {
+    l.classList.toggle('done', (i+1) < n);
+  });
+  if (n === 6) {
+    document.getElementById('progressBar').style.display = 'none';
+  } else {
+    document.getElementById('progressBar').style.display = 'flex';
+  }
+  document.getElementById('mainArea').scrollTop = 0;
+}
+
+// ── Gather all inputs ──────────────────────────────────────
+function gatherInputs() {
+  return {
+    clockFreqMHz: num('clockFreq'),
+    clockDomains: num('clockDomains') || 1,
+    edgeRateNs: num('edgeRate'),
+    switchFreqKHz: num('switchFreq'),
+    hsInterfaces: chips('hsInterfaces'),
+    layerCount: parseInt(val('layerCount')),
+    boardSize: val('boardSize'),
+    groundPlane: bool('groundPlane'),
+    controlledImpedance: bool('controlledImpedance'),
+    viaStitching: bool('viaStitching'),
+    splitGround: bool('splitGround'),
+    enclosureType: val('enclosureType'),
+    cableLength: num('cableLength'),
+    cableTypes: chips('cableTypes'),
+    shieldedCables: bool('shieldedCables'),
+    ferriteBeads: bool('ferriteBeads'),
+    connectorFiltering: bool('connectorFiltering'),
+    powerType: val('powerType'),
+    switchingReg: bool('switchingReg'),
+    inputFilter: bool('inputFilter'),
+    cmChoke: bool('cmChoke'),
+    tvsProtection: bool('tvsProtection'),
+    regStandard: val('regStandard'),
+    regClass: val('regClass'),
+    productType: val('productType'),
+  };
+}
+
+// ── Standard references ────────────────────────────────────
+function stdRef(d) {
+  const refs = {
+    'fcc15b': 'FCC Part 15 Subpart B',
+    'en55032': 'EN 55032 / CISPR 32',
+    'cispr32': 'CISPR 32',
+    'iec61000': 'IEC 61000-4-x'
+  };
+  const cls = d.regClass === 'B' ? 'Class B' : 'Class A';
+  return (refs[d.regStandard]||'FCC/CISPR') + ' ' + cls;
+}
+
+// ── The Rule Engine ────────────────────────────────────────
+function evaluateRules(d) {
+  const issues = [];
+  const stdBase = stdRef(d);
+  const classB = d.regClass === 'B';
+  const bwHz = d.edgeRateNs > 0 ? (0.35 / (d.edgeRateNs * 1e-9)) : 0;
+  const clockHz = d.clockFreqMHz * 1e6;
+  const switchHz = d.switchFreqKHz * 1e3;
+  const maxSignalHz = Math.max(bwHz, clockHz);
+  const cableLenM = d.cableLength || 0;
+  const isMedical = d.productType === 'medical';
+  const isAuto = d.productType === 'automotive';
+
+  // Helper: lambda/20 check
+  function lambdaOver20(freqHz) {
+    if (freqHz <= 0) return Infinity;
+    return SPEED_OF_LIGHT / freqHz / 20;
+  }
+
+  // ── RULE 1: No ground plane ──────────────────────────
+  if (!d.groundPlane) {
+    issues.push({
+      title: 'No continuous ground plane — radiated emissions will be uncontrolled',
+      severity: clockHz > 10e6 ? 'critical' : 'high',
+      freqRange: 'All frequencies above 10 MHz',
+      remediation: 'Add a continuous, unbroken ground plane on an adjacent layer. For 2-layer boards, dedicate one full side to ground. This is the single most impactful EMC design decision.',
+      stdRef: stdBase + ' radiated limits (30 MHz–1 GHz)'
+    });
+  }
+
+  // ── RULE 2: 1-layer or 2-layer with high-speed ──────
+  if (d.layerCount <= 2 && clockHz > 25e6) {
+    issues.push({
+      title: `${d.layerCount}-layer board with ${d.clockFreqMHz} MHz clock — inadequate for high-speed design`,
+      severity: 'critical',
+      freqRange: `${d.clockFreqMHz} MHz and harmonics to ${formatFreq(bwHz||clockHz*5)}`,
+      remediation: `Move to a minimum 4-layer stackup (SIG-GND-PWR-SIG) for controlled impedance and return current paths. A 2-layer board cannot provide adequate shielding above 25 MHz.`,
+      stdRef: stdBase + ' §15.109 / EN 55032 Table A.1'
+    });
+  }
+
+  // ── RULE 3: 2-layer board without ground plane ──────
+  if (d.layerCount <= 2 && !d.groundPlane && clockHz > 1e6) {
+    issues.push({
+      title: '2-layer board with no ground plane — return currents will radiate',
+      severity: 'critical',
+      freqRange: '1 MHz and above',
+      remediation: 'If staying on 2 layers, flood the bottom layer as a continuous ground pour with no splits. Keep all signal traces on top layer. Minimize ground pour interruptions.',
+      stdRef: stdBase + ' radiated & conducted limits'
+    });
+  }
+
+  // ── RULE 4: Edge rate → bandwidth harmonics ─────────
+  if (d.edgeRateNs > 0 && d.edgeRateNs < 2) {
+    const bwMHz = bwHz / 1e6;
+    issues.push({
+      title: `Fast edge rate (${d.edgeRateNs} ns) generates energy to ${formatFreq(bwHz)}`,
+      severity: bwHz > 500e6 ? 'high' : 'medium',
+      freqRange: `DC to ${formatFreq(bwHz)} (BW = 0.35/T_rise)`,
+      remediation: `Slow edge rates where timing budget allows (add series resistors 22-47 Ω on non-critical signals). Ensure proper termination on all transmission lines longer than λ/10 at ${formatFreq(bwHz)}. Consider spread-spectrum clocking.`,
+      stdRef: stdBase + ' — harmonics extend to BW = 0.35/T_rise'
+    });
+  }
+
+  // ── RULE 5: Clock harmonics estimation ──────────────
+  if (clockHz > 0) {
+    let harmCount = 0;
+    for (let n = 1; n <= 15; n++) {
+      const fh = clockHz * n;
+      if (fh > 1e9) break;
+      if (fh >= 30e6) harmCount++;
+    }
+    if (harmCount >= 5) {
+      issues.push({
+        title: `${d.clockFreqMHz} MHz clock has ${harmCount} harmonics in the 30 MHz–1 GHz emission band`,
+        severity: classB ? 'high' : 'medium',
+        freqRange: `${d.clockFreqMHz} MHz–${formatFreq(Math.min(clockHz*15, 1e9))}`,
+        remediation: `Use spread-spectrum clock generator (SSCG) to reduce peak harmonic amplitudes by 6-12 dB. Ensure clock traces are short, routed as microstrips over ground, and terminated. Add clock buffers close to source to minimize trace lengths.`,
+        stdRef: stdBase + ' — each harmonic is a potential limit exceedance'
+      });
+    }
+  }
+
+  // ── RULE 6: Multiple clock domains → crosstalk ──────
+  if (d.clockDomains >= 3) {
+    issues.push({
+      title: `${d.clockDomains} clock domains increase inter-domain crosstalk and spurious emission risk`,
+      severity: 'medium',
+      freqRange: 'Intermodulation products of all clock frequencies',
+      remediation: 'Physically separate clock domains on the PCB. Use guard traces or ground moats between domains. Ensure each domain has dedicated decoupling. Avoid routing clocks from different domains in parallel.',
+      stdRef: stdBase + ' — intermodulation products may appear as unexpected spurious emissions'
+    });
+  }
+
+  // ── RULE 7: Switching supply without input filter ───
+  if (d.switchingReg && !d.inputFilter) {
+    issues.push({
+      title: 'Switching regulator without input EMI filter — conducted emissions risk',
+      severity: d.powerType === 'ac_mains' ? 'critical' : 'high',
+      freqRange: switchHz > 0 ? `${d.switchFreqKHz} kHz and harmonics (150 kHz–30 MHz conducted band)` : '150 kHz–30 MHz conducted band',
+      remediation: 'Add an LC input filter (pi-filter topology: C-L-C) before the switching regulator. Use an inductor rated for DC current with good high-frequency impedance. Add bulk + ceramic capacitors at input. Place filter components close to the power input connector.',
+      stdRef: stdBase + ' conducted limits (150 kHz–30 MHz)'
+    });
+  }
+
+  // ── RULE 8: No common-mode choke on AC mains ───────
+  if (d.powerType === 'ac_mains' && !d.cmChoke) {
+    issues.push({
+      title: 'AC mains input without common-mode choke — common-mode conducted emissions risk',
+      severity: 'high',
+      freqRange: '150 kHz–30 MHz',
+      remediation: 'Add a common-mode choke at the AC inlet, rated for the full load current. Typical values: 1-10 mH for the 150 kHz–1 MHz range. Pair with Y-capacitors (2.2-4.7 nF to chassis ground) for maximum CM rejection.',
+      stdRef: stdBase + ' conducted emission limits + IEC 61000-4-6'
+    });
+  }
+
+  // ── RULE 9: Switching supply harmonics ──────────────
+  if (switchHz > 0 && d.switchingReg) {
+    const fund = d.switchFreqKHz;
+    if (fund >= 100 && fund <= 500) {
+      issues.push({
+        title: `Switching supply at ${fund} kHz — harmonics fall in conducted emission band`,
+        severity: 'medium',
+        freqRange: `${fund} kHz fundamental + harmonics to ${formatFreq(switchHz*20)}`,
+        remediation: `Ensure input filter corner frequency is well below ${fund} kHz. Use an X-capacitor (100 nF–1 μF) and Y-capacitors at the input. Consider a shielded inductor to reduce magnetic field coupling. Avoid long input power traces.`,
+        stdRef: stdBase + ' conducted limits'
+      });
+    }
+  }
+
+  // ── RULE 10: Cable > λ/20 — antenna risk ────────────
+  if (cableLenM > 0 && maxSignalHz > 0) {
+    const l20 = lambdaOver20(maxSignalHz);
+    if (cableLenM > l20) {
+      issues.push({
+        title: `Cable (${cableLenM} m) exceeds λ/20 (${(l20*100).toFixed(0)} cm) at ${formatFreq(maxSignalHz)} — acts as antenna`,
+        severity: 'critical',
+        freqRange: `${formatFreq(maxSignalHz)} and harmonics`,
+        remediation: `Shorten cable to under ${(l20*100).toFixed(0)} cm, or add common-mode ferrite at both ends. Use shielded cable with 360° shield termination at connectors. For data cables, add common-mode choke rated for the signal frequency.`,
+        stdRef: stdBase + ' radiated limits — cable as unintentional antenna'
+      });
+    }
+  }
+
+  // ── RULE 11: Unshielded cables > 1m ─────────────────
+  if (cableLenM > 1 && !d.shieldedCables) {
+    issues.push({
+      title: `Unshielded cables over ${cableLenM} m — significant radiated emission risk`,
+      severity: 'high',
+      freqRange: `30 MHz–1 GHz (cable resonances)`,
+      remediation: 'Switch to shielded cables or add snap-on ferrite cores at both cable ends. Ferrites should be rated for the frequency range of concern. Twist signal pairs to reduce differential-mode radiation.',
+      stdRef: stdBase + ' radiated limits'
+    });
+  }
+
+  // ── RULE 12: No ESD protection on external ports ────
+  if (!d.tvsProtection && d.cableTypes.length > 0) {
+    issues.push({
+      title: 'External ports without TVS/ESD protection — ESD immunity failure risk',
+      severity: isMedical ? 'critical' : 'high',
+      freqRange: 'N/A (transient immunity)',
+      remediation: `Add TVS diodes (e.g., PESD5V0S series) on all external-facing signal lines. Place as close to the connector as possible. For USB, use dedicated USB ESD protection ICs. ${isMedical ? 'Medical devices require ±8 kV contact / ±15 kV air per IEC 61000-4-2.' : 'Standard requirement: ±4 kV contact / ±8 kV air per IEC 61000-4-2.'}`,
+      stdRef: 'IEC 61000-4-2 ESD immunity' + (isMedical ? ' + IEC 60601-1-2' : '')
+    });
+  }
+
+  // ── RULE 13: Open enclosure (no shielding) ──────────
+  if (d.enclosureType === 'none') {
+    issues.push({
+      title: 'No enclosure — zero shielding effectiveness, all board radiation escapes',
+      severity: clockHz > 10e6 ? 'critical' : 'high',
+      freqRange: 'All frequencies',
+      remediation: 'Add a conductive enclosure (metal or metalized plastic). Even a basic stamped aluminum enclosure provides 20-40 dB of shielding. For development, use a temporary shielding can over high-speed sections.',
+      stdRef: stdBase + ' radiated limits'
+    });
+  }
+
+  // ── RULE 14: Plastic enclosure with high-speed ──────
+  if (d.enclosureType === 'plastic' && clockHz > 50e6) {
+    issues.push({
+      title: 'Plastic enclosure provides no shielding for high-frequency signals',
+      severity: 'high',
+      freqRange: `${formatFreq(clockHz)} and harmonics`,
+      remediation: 'Consider conductive paint or foil lining inside the plastic enclosure (adds 15-30 dB). Alternatively, add board-level shielding cans over high-speed IC sections. Ensure any internal shields are grounded to the PCB ground plane.',
+      stdRef: stdBase + ' radiated limits'
+    });
+  }
+
+  // ── RULE 15: Metal enclosure with apertures ─────────
+  if (d.enclosureType === 'metal_apertures' && maxSignalHz > 0) {
+    const slotLambda = SPEED_OF_LIGHT / maxSignalHz / 2;
+    issues.push({
+      title: 'Metal enclosure with apertures — slots and openings can radiate at resonant frequencies',
+      severity: 'medium',
+      freqRange: `Aperture resonance depends on slot length. A ${(slotLambda*100).toFixed(1)} cm slot resonates at ${formatFreq(maxSignalHz)}`,
+      remediation: `Keep all apertures/slots shorter than λ/20 (${(lambdaOver20(maxSignalHz)*100).toFixed(1)} cm at ${formatFreq(maxSignalHz)}). Use waveguide-below-cutoff ventilation holes (many small round holes instead of long slots). Add conductive gaskets at seams. Use EMI-rated connectors.`,
+      stdRef: stdBase + ' radiated limits — aperture radiation'
+    });
+  }
+
+  // ── RULE 16: USB without shielding ──────────────────
+  if (d.hsInterfaces.includes('USB') && !d.shieldedCables) {
+    issues.push({
+      title: 'USB interface present without shielded cables — 480/5000 MHz emission risk',
+      severity: 'high',
+      freqRange: '12 MHz (Full Speed), 480 MHz (High Speed), or 5 GHz (SuperSpeed)',
+      remediation: 'USB cables MUST be shielded per the USB specification. Use USB cables with 360° shield termination at connectors. Add common-mode choke on USB D+/D- lines close to the connector. For USB 3.x, add 90 Ω impedance-controlled routing.',
+      stdRef: stdBase + ' + USB-IF EMC specifications'
+    });
+  }
+
+  // ── RULE 17: Ethernet without magnetics ─────────────
+  if (d.hsInterfaces.includes('Ethernet') && !d.connectorFiltering) {
+    issues.push({
+      title: 'Ethernet interface without connector filtering — conducted and common-mode emissions via Ethernet cable',
+      severity: 'high',
+      freqRange: '1–250 MHz (100BASE-TX / 1000BASE-T)',
+      remediation: 'Use an integrated Ethernet jack with built-in magnetics (Bob Smith termination). Ensure the PHY side has proper termination resistors. Add common-mode choke if using a discrete magnetics module. Follow PHY vendor reference design layout precisely.',
+      stdRef: stdBase + ' + IEEE 802.3'
+    });
+  }
+
+  // ── RULE 18: HDMI emissions ─────────────────────────
+  if (d.hsInterfaces.includes('HDMI')) {
+    issues.push({
+      title: 'HDMI interface — TMDS signaling at 1.65–6 Gbps generates significant high-frequency energy',
+      severity: 'high',
+      freqRange: '200 MHz–6 GHz (TMDS clock and data)',
+      remediation: 'Use controlled impedance (100 Ω differential) traces with ground reference. Route HDMI signals on inner layers between ground planes. Add ESD protection + common-mode filter on each TMDS pair. Use HDMI-compliant shielded connectors with proper ground stitching.',
+      stdRef: stdBase + ' + HDMI Compliance Test Specification'
+    });
+  }
+
+  // ── RULE 19: PCIe emissions ─────────────────────────
+  if (d.hsInterfaces.includes('PCIe')) {
+    issues.push({
+      title: 'PCIe interface — multi-gigabit signaling requires careful SI/EMC design',
+      severity: 'high',
+      freqRange: '2.5–16 GHz (Gen1–Gen4 fundamental + harmonics)',
+      remediation: 'Route PCIe lanes as 85 Ω differential pairs on inner layers. Use AC coupling capacitors (100 nF typical). Maintain continuous reference planes under all PCIe traces. Add spread-spectrum clocking on PCIe reference clock. Minimum 4-layer stackup required.',
+      stdRef: stdBase + ' + PCI-SIG CEM specification'
+    });
+  }
+
+  // ── RULE 20: DDR without proper stackup ─────────────
+  if (d.hsInterfaces.includes('DDR') && d.layerCount < 4) {
+    issues.push({
+      title: 'DDR memory interface on fewer than 4 layers — severe signal integrity and EMC risk',
+      severity: 'critical',
+      freqRange: 'DDR3: 400–1066 MHz, DDR4: 1200–1600 MHz, DDR5: 2400–3200 MHz',
+      remediation: 'DDR requires minimum 4-layer stackup with dedicated ground and power planes. Route DDR data/address as matched-length groups. Follow memory vendor layout guidelines precisely. Use on-die termination (ODT). Consider 6+ layers for DDR4/DDR5.',
+      stdRef: stdBase + ' + JEDEC DDR layout guidelines'
+    });
+  }
+
+  // ── RULE 21: SPI >10 MHz ────────────────────────────
+  if (d.hsInterfaces.includes('SPI>10MHz') && !d.viaStitching) {
+    issues.push({
+      title: 'High-speed SPI (>10 MHz) without via stitching — return path discontinuity risk',
+      severity: 'medium',
+      freqRange: '10 MHz and harmonics',
+      remediation: 'Add via stitching along both sides of SPI clock and data traces (every λ/20 at max frequency). Keep SPI traces short (< 5 cm) and route over continuous ground. Add series termination resistor (33–47 Ω) on SPI clock output.',
+      stdRef: stdBase + ' — high-speed digital bus emissions'
+    });
+  }
+
+  // ── RULE 22: No controlled impedance ────────────────
+  if (!d.controlledImpedance && maxSignalHz > 50e6) {
+    issues.push({
+      title: 'No controlled impedance traces with signals above 50 MHz — reflections cause emissions',
+      severity: 'high',
+      freqRange: `${formatFreq(maxSignalHz)} and harmonics`,
+      remediation: 'Specify controlled impedance stackup from your PCB fabricator. Typical values: 50 Ω single-ended, 90-100 Ω differential. Verify with a TDR measurement on prototype boards. All high-speed traces must be impedance-matched.',
+      stdRef: stdBase + ' — impedance mismatch reflection creates additional spectral content'
+    });
+  }
+
+  // ── RULE 23: No ferrite beads on cables ─────────────
+  if (!d.ferriteBeads && cableLenM > 0.3 && maxSignalHz > 10e6) {
+    issues.push({
+      title: 'No ferrite beads on cables — common-mode currents will radiate from cable shields/conductors',
+      severity: 'medium',
+      freqRange: '30 MHz–1 GHz',
+      remediation: 'Add snap-on or surface-mount ferrite beads on all cables at the enclosure entry point. Select ferrite material rated for your frequency of concern: Mn-Zn for < 30 MHz, Ni-Zn for > 30 MHz. Impedance should be > 100 Ω at the frequency of interest.',
+      stdRef: stdBase + ' radiated limits — cable common-mode emissions'
+    });
+  }
+
+  // ── RULE 24: Analog/digital ground split ────────────
+  if (d.splitGround && d.layerCount <= 2) {
+    issues.push({
+      title: 'Split analog/digital ground on a 2-layer board — return current detours cause radiation',
+      severity: 'high',
+      freqRange: 'All frequencies above 1 MHz',
+      remediation: 'On 2-layer boards, use a single unified ground plane instead of splitting. Use component placement to separate analog and digital zones. Connect analog and digital sections at a single point only if required. For most designs, a unified ground performs better for EMC.',
+      stdRef: stdBase + ' — ground plane discontinuities force high-frequency return currents through long paths'
+    });
+  }
+
+  // ── RULE 25: Large board with high-speed ────────────
+  if (d.boardSize) {
+    const parts = d.boardSize.toLowerCase().split('x').map(s=>parseFloat(s.trim()));
+    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+      const maxDim = Math.max(parts[0], parts[1]) / 1000; // meters
+      if (maxDim > 0.15 && clockHz > 50e6) {
+        issues.push({
+          title: `Large board (${d.boardSize} mm) with ${d.clockFreqMHz} MHz clock — board itself can resonate`,
+          severity: 'medium',
+          freqRange: `Board resonance around ${formatFreq(SPEED_OF_LIGHT / (2 * maxDim * Math.sqrt(4.5)))} (half-wave with FR4 εr≈4.5)`,
+          remediation: 'Add decoupling capacitors in a grid pattern across the board (every 2-3 cm). Use multiple via stitching around board edges to create a Faraday cage effect with the ground plane. Consider splitting into smaller modules connected by filtered interfaces.',
+          stdRef: stdBase + ' — PCB cavity resonance'
+        });
+      }
+    }
+  }
+
+  // ── RULE 26: DC external adapter without filtering ──
+  if (d.powerType === 'dc_external' && !d.inputFilter) {
+    issues.push({
+      title: 'External DC adapter input without filtering — adapter switching noise enters the board',
+      severity: 'medium',
+      freqRange: '100 kHz–30 MHz (typical SMPS adapter harmonics)',
+      remediation: 'Add an LC filter (ferrite bead + 10-100 μF ceramic) at the DC input jack. This filters switching noise from the adapter and prevents board noise from coupling back to the DC cable. Add a TVS diode for transient protection.',
+      stdRef: stdBase + ' conducted limits'
+    });
+  }
+
+  // ── RULE 27: No via stitching with high-speed ───────
+  if (!d.viaStitching && maxSignalHz > 100e6 && d.layerCount >= 4) {
+    issues.push({
+      title: 'No via stitching on a multi-layer board with signals above 100 MHz',
+      severity: 'medium',
+      freqRange: `${formatFreq(maxSignalHz)} and above`,
+      remediation: 'Add via stitching fences around high-speed traces and along board edges. Space vias at λ/20 intervals at the highest frequency of concern. This prevents parallel-plate waveguide modes between planes and contains fields.',
+      stdRef: stdBase + ' — waveguide mode suppression'
+    });
+  }
+
+  // ── RULE 28: LVDS without differential routing ──────
+  if (d.hsInterfaces.includes('LVDS') && !d.controlledImpedance) {
+    issues.push({
+      title: 'LVDS interface without controlled impedance — differential pair mismatch causes CM radiation',
+      severity: 'high',
+      freqRange: 'LVDS: typically 100 MHz–1 GHz',
+      remediation: 'Route LVDS as 100 Ω differential pairs. Match pair lengths to within 0.5 mm. Use ground-referenced coplanar waveguide routing. Add 100 Ω termination resistor at receiver. Keep LVDS traces away from other signal groups.',
+      stdRef: stdBase + ' — LVDS common-mode rejection depends on impedance matching'
+    });
+  }
+
+  // ── RULE 29: Medical device additional requirements ─
+  if (isMedical) {
+    issues.push({
+      title: 'Medical device — IEC 60601-1-2 requires enhanced EMC immunity + emissions testing',
+      severity: 'high',
+      freqRange: '150 kHz–6 GHz (full emissions + immunity suite)',
+      remediation: 'Medical devices must meet IEC 60601-1-2 (4th edition). This requires: radiated immunity to 10 V/m (vs. 3 V/m for commercial), ESD ±8 kV contact / ±15 kV air, conducted immunity, power frequency magnetic fields, surge, and voltage dips. Plan for a dedicated EMC test campaign with a NRTL.',
+      stdRef: 'IEC 60601-1-2:2014+A1:2020 (4th edition)'
+    });
+    if (!d.inputFilter || !d.cmChoke) {
+      issues.push({
+        title: 'Medical device without full power input filtering — will likely fail conducted immunity tests',
+        severity: 'critical',
+        freqRange: '150 kHz–80 MHz conducted immunity',
+        remediation: 'Medical devices require robust power input filtering: common-mode choke + X/Y capacitors + transient suppressor + input fuse. Use a medical-grade IEC inlet with integrated filter (e.g., Schaffner FN9226). Ensure creepage/clearance per IEC 60601-1.',
+        stdRef: 'IEC 60601-1-2 + IEC 61000-4-6'
+      });
+    }
+  }
+
+  // ── RULE 30: Automotive CISPR 25 ────────────────────
+  if (isAuto) {
+    issues.push({
+      title: 'Automotive product — CISPR 25 has stringent limits for in-vehicle electronics',
+      severity: 'high',
+      freqRange: '150 kHz–2.5 GHz (CISPR 25 full range)',
+      remediation: 'Automotive EMC requires CISPR 25 Class 5 (most stringent). Use automotive-grade components with integrated filtering. Design for 12V/24V transient immunity per ISO 7637. Plan for bulk current injection (BCI) testing. Add protection for ISO 10605 ESD.',
+      stdRef: 'CISPR 25 Class 5 + ISO 11452'
+    });
+  }
+
+  // ── RULE 31: Class B stricter than Class A ──────────
+  if (classB && clockHz > 30e6) {
+    issues.push({
+      title: 'Class B (residential) limits are 6-10 dB stricter than Class A — less margin for error',
+      severity: 'medium',
+      freqRange: '30 MHz–1 GHz',
+      remediation: 'Class B limits are approximately 6 dB (2x) stricter than Class A between 30-230 MHz and 10 dB (3x) stricter above 230 MHz. Build in design margin: aim for 6 dB below the Class B limit during pre-compliance testing. If the product is industrial-only, consider qualifying as Class A.',
+      stdRef: stdBase + ' — Class B vs. Class A limit difference'
+    });
+  }
+
+  // ── RULE 32: Antenna / RF cable ─────────────────────
+  if (d.cableTypes.includes('Antenna')) {
+    issues.push({
+      title: 'RF antenna / cable present — intentional radiator rules and spurious emission limits apply',
+      severity: 'high',
+      freqRange: 'Carrier frequency + harmonics and spurious',
+      remediation: 'Intentional radiators must comply with FCC Part 15C/47 CFR 15.247 (or RED in EU). Ensure antenna is matched (VSWR < 2:1). Add a bandpass or lowpass filter after the PA to suppress harmonics. Use shielded RF cable (e.g., U.FL or SMA) with proper ground plane transitions.',
+      stdRef: 'FCC Part 15C / ETSI EN 300 328 (2.4 GHz) / EN 300 220 (sub-GHz)'
+    });
+  }
+
+  // ── RULE 33: Custom harness without shielding ───────
+  if (d.cableTypes.includes('CustomHarness') && !d.shieldedCables) {
+    issues.push({
+      title: 'Custom cable harness without shielding — most common source of radiated emission failures',
+      severity: 'high',
+      freqRange: '30 MHz–300 MHz (typical cable emission range)',
+      remediation: 'Use shielded cable for all custom harnesses carrying digital or switched signals. Terminate shield to chassis/enclosure ground with 360° termination (not a pigtail). Twist signal pairs to reduce differential-mode radiation. Add common-mode ferrite at enclosure entry.',
+      stdRef: stdBase + ' radiated limits — cable emissions'
+    });
+  }
+
+  // ── RULE 34: Power cable > 1m without filtering ─────
+  if (d.cableTypes.includes('Power') && cableLenM > 1 && !d.ferriteBeads && !d.inputFilter) {
+    issues.push({
+      title: `Power cable (${cableLenM} m) without filtering — conducts and radiates switching noise`,
+      severity: 'high',
+      freqRange: '150 kHz–30 MHz conducted, 30 MHz–200 MHz radiated',
+      remediation: 'Add a ferrite core on the power cable at the equipment end. Use a shielded power cable if possible. Add input filter (common-mode choke + capacitors) inside the enclosure at the power entry point.',
+      stdRef: stdBase + ' conducted + radiated limits'
+    });
+  }
+
+  // ── RULE 35: Switching regulator frequency ──────────
+  if (switchHz > 0 && switchHz < 150e3 && d.switchingReg) {
+    issues.push({
+      title: `Low switching frequency (${d.switchFreqKHz} kHz) — requires large filter components but harmonics may still fall in conducted band`,
+      severity: 'low',
+      freqRange: `${d.switchFreqKHz} kHz–30 MHz`,
+      remediation: 'Low switching frequencies require physically larger filter inductors and capacitors. Consider increasing the switching frequency above 500 kHz to push fundamental above the 150 kHz lower edge of conducted emission limits, reducing filter size.',
+      stdRef: stdBase + ' conducted limits start at 150 kHz'
+    });
+  }
+
+  // ── RULE 36: High switching frequency ───────────────
+  if (switchHz >= 2e6 && d.switchingReg) {
+    issues.push({
+      title: `High switching frequency (${(switchHz/1e6).toFixed(1)} MHz) — harmonics extend well into radiated emission band`,
+      severity: 'medium',
+      freqRange: `${(switchHz/1e6).toFixed(1)} MHz + harmonics into hundreds of MHz`,
+      remediation: 'Use a shielded inductor to contain magnetic field radiation. Keep the hot-loop (switch node) area as small as possible. Place input and output capacitors directly at the regulator IC pins. Consider a module-type regulator with integrated shielding.',
+      stdRef: stdBase + ' — radiated emissions from SMPS'
+    });
+  }
+
+  // ── RULE 37: Battery powered + switching reg ────────
+  if (d.powerType === 'battery' && d.switchingReg && cableLenM > 0.5) {
+    issues.push({
+      title: 'Battery device with switching regulator and external cables — cables radiate SMPS noise',
+      severity: 'medium',
+      freqRange: `${d.switchFreqKHz || 'Switching'} kHz harmonics via cable radiation`,
+      remediation: 'Add ferrite beads on all cables exiting the battery-powered device. Even though conducted emissions via mains are not applicable, cables still radiate the switching noise. Consider using an LDO for sections driving external cables if power budget allows.',
+      stdRef: stdBase + ' radiated limits'
+    });
+  }
+
+  // ── RULE 38: No connector filtering with multiple cable types ─
+  if (!d.connectorFiltering && d.cableTypes.length >= 3) {
+    issues.push({
+      title: `${d.cableTypes.length} cable types without connector filtering — each cable is a potential emission path`,
+      severity: 'medium',
+      freqRange: '30 MHz–1 GHz',
+      remediation: 'Add filtered connectors or inline filter PCBs at each cable entry point. At minimum, add capacitors (100 pF–1 nF) from each signal pin to chassis ground at the connector. For data lines, use common-mode chokes rated for the data frequency.',
+      stdRef: stdBase + ' — connector filtering reduces cable-conducted noise'
+    });
+  }
+
+  return issues;
+}
+
+// ── Score Calculation ──────────────────────────────────────
+function calcScore(issues) {
+  if (issues.length === 0) return 5;
+  let score = 0;
+  const weights = { critical: 18, high: 10, medium: 5, low: 2 };
+  issues.forEach(i => { score += weights[i.severity] || 5; });
+  return Math.min(100, Math.max(0, score));
+}
+function scoreColor(s) {
+  if (s <= 30) return '#4caf50';
+  if (s <= 60) return '#ffc107';
+  return '#f44336';
+}
+function scoreLabel(s) {
+  if (s <= 30) return 'Low Risk — Likely to Pass';
+  if (s <= 60) return 'Medium Risk — Issues Expected';
+  return 'High Risk — Likely to Fail';
+}
+
+// ── Gauge Drawing ──────────────────────────────────────────
+function drawGauge(canvasId, score, w, h) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h - 10, r = Math.min(cx, cy) - 15;
+  const startA = Math.PI, endA = 2 * Math.PI;
+
+  // Background arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startA, endA);
+  ctx.lineWidth = 18;
+  ctx.strokeStyle = GRID_C();
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Gradient arc segments
+  const segments = [
+    { frac: 0.3, color: '#4caf50' },
+    { frac: 0.3, color: '#ffc107' },
+    { frac: 0.4, color: '#f44336' }
+  ];
+  let a = startA;
+  segments.forEach(seg => {
+    const sweep = Math.PI * seg.frac;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a, a + sweep);
+    ctx.lineWidth = 18;
+    ctx.strokeStyle = seg.color + '40';
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+    a += sweep;
+  });
+
+  // Score arc
+  const scoreFrac = Math.min(score / 100, 1);
+  const scoreAngle = startA + Math.PI * scoreFrac;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startA, scoreAngle);
+  ctx.lineWidth = 18;
+  ctx.strokeStyle = scoreColor(score);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Needle
+  const needleAngle = startA + Math.PI * scoreFrac;
+  const nx = cx + (r - 25) * Math.cos(needleAngle);
+  const ny = cy + (r - 25) * Math.sin(needleAngle);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = TEXT_C();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+  ctx.fillStyle = TEXT_C();
+  ctx.fill();
+}
+
+// ── Live Score Update ──────────────────────────────────────
+let animTarget = 0, animCurrent = 0;
+function updateLiveScore() {
+  const d = gatherInputs();
+  const issues = evaluateRules(d);
+  const score = calcScore(issues);
+  animTarget = score;
+
+  // Update counts
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  issues.forEach(i => counts[i.severity]++);
+  document.getElementById('cntCrit').textContent = counts.critical;
+  document.getElementById('cntHigh').textContent = counts.high;
+  document.getElementById('cntMed').textContent = counts.medium;
+  document.getElementById('cntLow').textContent = counts.low;
+
+  // Header badge
+  const badge = document.getElementById('riskBadge');
+  badge.style.display = 'inline-block';
+  badge.textContent = 'Score: ' + score;
+  badge.style.borderColor = scoreColor(score);
+  badge.style.color = scoreColor(score);
+
+  // Mini issue list
+  const container = document.getElementById('sidebarIssues');
+  const top5 = issues.sort((a,b) => {
+    const ord = {critical:0,high:1,medium:2,low:3};
+    return (ord[a.severity]||4) - (ord[b.severity]||4);
+  }).slice(0, 8);
+  container.innerHTML = '<h3>Top Issues</h3>';
+  if (top5.length === 0) {
+    container.innerHTML += '<div style="color:var(--text-dim);font-size:.8rem">No issues detected yet</div>';
+  } else {
+    top5.forEach(i => {
+      container.innerHTML += `<div class="mini-issue ${i.severity}">${i.title}</div>`;
+    });
+    if (issues.length > 8) {
+      container.innerHTML += `<div style="color:var(--text-dim);font-size:.75rem;margin-top:.3rem">+${issues.length-8} more issues</div>`;
+    }
+  }
+}
+
+// Animate gauge
+function animateGauge() {
+  const diff = animTarget - animCurrent;
+  if (Math.abs(diff) > 0.5) {
+    animCurrent += diff * 0.12;
+  } else {
+    animCurrent = animTarget;
+  }
+  drawGauge('gaugeCanvas', animCurrent, 240, 150);
+  const el = document.getElementById('liveScore');
+  el.textContent = Math.round(animCurrent);
+  el.style.color = scoreColor(animCurrent);
+  document.getElementById('liveLabel').textContent = scoreLabel(Math.round(animCurrent));
+  document.getElementById('liveLabel').style.color = scoreColor(animCurrent);
+  requestAnimationFrame(animateGauge);
+}
+requestAnimationFrame(animateGauge);
+
+// ── Run Analysis (Results Page) ────────────────────────────
+function runAnalysis() {
+  const d = gatherInputs();
+  const issues = evaluateRules(d);
+  const score = calcScore(issues);
+  window._lastAnalysis = { d, issues, score };
+
+  // Sort: critical > high > medium > low
+  const ord = { critical: 0, high: 1, medium: 2, low: 3 };
+  issues.sort((a,b) => (ord[a.severity]||4) - (ord[b.severity]||4));
+
+  // Draw results gauge
+  drawGauge('resultsGauge', score, 200, 130);
+  const se = document.getElementById('resultsScore');
+  se.textContent = score;
+  se.style.color = scoreColor(score);
+  const le = document.getElementById('resultsLabel');
+  le.textContent = scoreLabel(score);
+  le.style.color = scoreColor(score);
+
+  // Verdict
+  const vd = document.getElementById('resultsVerdict');
+  if (score <= 30) { vd.textContent = 'LIKELY TO PASS'; vd.className = 'verdict verdict-pass'; }
+  else if (score <= 60) { vd.textContent = 'CAUTION — ISSUES EXPECTED'; vd.className = 'verdict verdict-caution'; }
+  else { vd.textContent = 'LIKELY TO FAIL — DESIGN CHANGES NEEDED'; vd.className = 'verdict verdict-fail'; }
+
+  // Summary text
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  issues.forEach(i => counts[i.severity]++);
+  document.getElementById('resultsSummaryText').textContent =
+    `Analysis identified ${issues.length} potential issue${issues.length!==1?'s':''} across your design. ` +
+    `Target: ${stdRef(d)}. ` +
+    (counts.critical > 0 ? `${counts.critical} critical issue${counts.critical!==1?'s':''} require immediate attention. ` : '') +
+    (score <= 30 ? 'Your design has good EMC practices in place.' :
+     score <= 60 ? 'Some design improvements are recommended before formal testing.' :
+     'Significant design changes are needed to achieve compliance.');
+
+  // Stat cards
+  document.getElementById('statCards').innerHTML = `
+    <div class="stat-card"><div class="num" style="color:var(--red)">${counts.critical}</div><div class="lbl">Critical</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--orange)">${counts.high}</div><div class="lbl">High</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--yellow)">${counts.medium}</div><div class="lbl">Medium</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--green)">${counts.low}</div><div class="lbl">Low</div></div>`;
+
+  // Filter bar
+  const fb = document.getElementById('filterBar');
+  fb.innerHTML = `
+    <button class="filter-btn active" onclick="filterIssues('all',this)">All (${issues.length})</button>
+    ${counts.critical ? `<button class="filter-btn" onclick="filterIssues('critical',this)">Critical (${counts.critical})</button>` : ''}
+    ${counts.high ? `<button class="filter-btn" onclick="filterIssues('high',this)">High (${counts.high})</button>` : ''}
+    ${counts.medium ? `<button class="filter-btn" onclick="filterIssues('medium',this)">Medium (${counts.medium})</button>` : ''}
+    ${counts.low ? `<button class="filter-btn" onclick="filterIssues('low',this)">Low (${counts.low})</button>` : ''}`;
+
+  // Issue cards
+  renderIssueCards(issues);
+
+  goStep(6);
+}
+
+function renderIssueCards(issues, filter) {
+  const grid = document.getElementById('issueGrid');
+  grid.innerHTML = '';
+  issues.forEach((iss, idx) => {
+    if (filter && filter !== 'all' && iss.severity !== filter) return;
+    grid.innerHTML += `
+      <div class="issue-card ${iss.severity}">
+        <span class="sev-badge sev-${iss.severity}">${iss.severity.toUpperCase()}</span>
+        <h4>${iss.title}</h4>
+        <div class="freq">${iss.freqRange}</div>
+        <div class="remediation"><strong>Remediation:</strong> ${iss.remediation}</div>
+        <div class="std-ref">${iss.stdRef}</div>
+      </div>`;
+  });
+}
+
+function filterIssues(sev, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderIssueCards(window._lastAnalysis.issues, sev);
+}
+
+// ── Reset Form ─────────────────────────────────────────────
+function resetForm() {
+  document.querySelectorAll('input[type=number],input[type=text]').forEach(el => el.value = '');
+  document.querySelectorAll('.chip input, .toggle input').forEach(el => { el.checked = false; });
+  document.querySelectorAll('.chip').forEach(el => el.classList.remove('selected'));
+  document.getElementById('switchingReg').checked = true;
+  document.getElementById('layerCount').value = '2';
+  document.getElementById('enclosureType').value = 'none';
+  document.getElementById('powerType').value = 'ac_mains';
+  document.getElementById('regStandard').value = 'fcc15b';
+  document.getElementById('regClass').value = 'B';
+  document.getElementById('productType').value = 'consumer';
+  goStep(1);
+  updateLiveScore();
+}
+
+// ── Download Report ────────────────────────────────────────
+function downloadReport() {
+  const { d, issues, score } = window._lastAnalysis;
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  issues.forEach(i => counts[i.severity]++);
+  const date = new Date().toISOString().slice(0, 10);
+  const time = new Date().toLocaleTimeString();
+
+  const sevColors = { critical: '#f44336', high: '#ff9800', medium: '#ffc107', low: '#4caf50' };
+  const sevBgs = { critical: 'rgba(244,67,54,.1)', high: 'rgba(255,152,0,.1)', medium: 'rgba(255,193,7,.1)', low: 'rgba(76,175,80,.1)' };
+
+  let issueRows = '';
+  issues.forEach((iss, idx) => {
+    issueRows += `
+      <div style="border-left:4px solid ${sevColors[iss.severity]};background:${sevBgs[iss.severity]};padding:16px 20px;border-radius:8px;margin-bottom:12px;page-break-inside:avoid">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span style="background:${sevColors[iss.severity]};color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;padding:3px 10px;border-radius:4px">${iss.severity}</span>
+          <span style="font-size:12px;color:#888">#${idx+1}</span>
+        </div>
+        <h3 style="font-size:15px;margin:0 0 6px 0;color:#222">${iss.title}</h3>
+        <p style="font-size:13px;color:#E53935;margin:0 0 8px 0">${iss.freqRange}</p>
+        <div style="background:#f9f7f2;padding:10px 14px;border-radius:6px;margin-bottom:8px">
+          <strong style="font-size:12px;color:#333">Remediation:</strong>
+          <p style="font-size:13px;color:#444;margin:4px 0 0 0;line-height:1.6">${iss.remediation}</p>
+        </div>
+        <p style="font-size:12px;color:#888;font-style:italic;margin:0">${iss.stdRef}</p>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#666;cursor:pointer">
+          <input type="checkbox" style="width:16px;height:16px;accent-color:#E53935"> Addressed
+        </label>
+      </div>`;
+  });
+
+  let interfaceList = d.hsInterfaces.length ? d.hsInterfaces.join(', ') : 'None';
+  let cableList = d.cableTypes.length ? d.cableTypes.join(', ') : 'None';
+  const yn = v => v ? 'Yes' : 'No';
+  const encLabels = {none:'None (open board)',plastic:'Plastic',metal_apertures:'Metal w/ apertures',metal:'Sealed metal'};
+  const pwrLabels = {battery:'Battery/DC',dc_external:'External DC adapter',ac_mains:'AC Mains'};
+  const stdLabels = {fcc15b:'FCC Part 15B',en55032:'CE / EN 55032',cispr32:'CISPR 32',iec61000:'IEC 61000-4-x'};
+  const typeLabels = {consumer:'Consumer',industrial:'Industrial',medical:'Medical Device',automotive:'Automotive'};
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>EMC Pre-Compliance Report — ${date}</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;color:#222;line-height:1.6;max-width:900px;margin:0 auto;padding:40px 30px}
+@media print{body{padding:20px}}
+h1,h2,h3{color:#1a1a1a}
+.report-header{border-bottom:3px solid #E53935;padding-bottom:24px;margin-bottom:30px;display:flex;justify-content:space-between;align-items:flex-start}
+.report-header h1{font-size:28px;font-weight:800;letter-spacing:-.03em}
+.report-header .branding{text-align:right;color:#888;font-size:13px}
+.report-header .branding strong{color:#E53935;font-size:14px}
+.score-banner{display:flex;align-items:center;gap:24px;padding:24px;border-radius:12px;margin-bottom:30px}
+.score-banner .score-num{font-size:64px;font-weight:800;line-height:1}
+.score-banner .score-detail h2{font-size:18px;margin-bottom:4px}
+.score-banner .score-detail p{font-size:14px;color:#666}
+.params-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-bottom:30px;font-size:13px}
+.params-grid .param{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}
+.params-grid .param .label{color:#888}
+.params-grid .param .value{font-weight:600;text-align:right}
+.section-head{font-size:18px;font-weight:700;color:#1a1a1a;margin:30px 0 16px 0;padding-bottom:8px;border-bottom:2px solid #e0e0e0}
+.summary-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.summary-card{text-align:center;padding:16px;border-radius:8px;background:#f5f5f5}
+.summary-card .num{font-size:28px;font-weight:800}
+.summary-card .lbl{font-size:11px;text-transform:uppercase;color:#888;margin-top:4px}
+.footer{margin-top:40px;padding-top:20px;border-top:2px solid #E53935;text-align:center;color:#888;font-size:12px}
+.footer strong{color:#E53935}
+@media print{.no-print{display:none!important}}
+</style><script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head><body>
+<div class="report-header">
+  <div>
+    <h1>EMC Pre-Compliance Report</h1>
+    <p style="color:#888;font-size:14px;margin-top:4px">${date} at ${time}</p>
+  </div>
+  <div class="branding">
+    <strong>Kyros Engineering</strong><br>
+    kyrosengineering.com<br>
+    <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="245441504156644f5d564b57414a434d4a4141564d4a430a474b49">[email&#160;protected]</a>
+  </div>
+</div>
+
+<div class="score-banner" style="background:${score<=30?'rgba(76,175,80,.08)':score<=60?'rgba(255,193,7,.08)':'rgba(244,67,54,.08)'}">
+  <div class="score-num" style="color:${scoreColor(score)}">${score}</div>
+  <div class="score-detail">
+    <h2 style="color:${scoreColor(score)}">${score<=30?'LOW RISK — LIKELY TO PASS':score<=60?'MEDIUM RISK — ISSUES EXPECTED':'HIGH RISK — LIKELY TO FAIL'}</h2>
+    <p>${issues.length} issue${issues.length!==1?'s':''} identified | Target: ${stdLabels[d.regStandard]||d.regStandard} ${d.regClass==='B'?'Class B':'Class A'} | ${typeLabels[d.productType]||d.productType}</p>
+  </div>
+</div>
+
+<div class="summary-cards">
+  <div class="summary-card"><div class="num" style="color:#f44336">${counts.critical}</div><div class="lbl">Critical</div></div>
+  <div class="summary-card"><div class="num" style="color:#ff9800">${counts.high}</div><div class="lbl">High</div></div>
+  <div class="summary-card"><div class="num" style="color:#ffc107">${counts.medium}</div><div class="lbl">Medium</div></div>
+  <div class="summary-card"><div class="num" style="color:#4caf50">${counts.low}</div><div class="lbl">Low</div></div>
+</div>
+
+<div class="section-head">Design Parameters</div>
+<div class="params-grid">
+  <div class="param"><span class="label">Primary Clock</span><span class="value">${d.clockFreqMHz||'—'} MHz</span></div>
+  <div class="param"><span class="label">Clock Domains</span><span class="value">${d.clockDomains}</span></div>
+  <div class="param"><span class="label">Edge Rate</span><span class="value">${d.edgeRateNs||'—'} ns</span></div>
+  <div class="param"><span class="label">Switching Freq</span><span class="value">${d.switchFreqKHz||'—'} kHz</span></div>
+  <div class="param"><span class="label">HS Interfaces</span><span class="value">${interfaceList}</span></div>
+  <div class="param"><span class="label">Layer Count</span><span class="value">${d.layerCount}</span></div>
+  <div class="param"><span class="label">Board Size</span><span class="value">${d.boardSize||'—'} mm</span></div>
+  <div class="param"><span class="label">Ground Plane</span><span class="value">${yn(d.groundPlane)}</span></div>
+  <div class="param"><span class="label">Controlled Impedance</span><span class="value">${yn(d.controlledImpedance)}</span></div>
+  <div class="param"><span class="label">Via Stitching</span><span class="value">${yn(d.viaStitching)}</span></div>
+  <div class="param"><span class="label">Split Ground</span><span class="value">${yn(d.splitGround)}</span></div>
+  <div class="param"><span class="label">Enclosure</span><span class="value">${encLabels[d.enclosureType]||d.enclosureType}</span></div>
+  <div class="param"><span class="label">Cable Length</span><span class="value">${d.cableLength||'—'} m</span></div>
+  <div class="param"><span class="label">Cable Types</span><span class="value">${cableList}</span></div>
+  <div class="param"><span class="label">Shielded Cables</span><span class="value">${yn(d.shieldedCables)}</span></div>
+  <div class="param"><span class="label">Ferrite Beads</span><span class="value">${yn(d.ferriteBeads)}</span></div>
+  <div class="param"><span class="label">Connector Filtering</span><span class="value">${yn(d.connectorFiltering)}</span></div>
+  <div class="param"><span class="label">Power Type</span><span class="value">${pwrLabels[d.powerType]||d.powerType}</span></div>
+  <div class="param"><span class="label">Switching Reg</span><span class="value">${yn(d.switchingReg)}</span></div>
+  <div class="param"><span class="label">Input Filter</span><span class="value">${yn(d.inputFilter)}</span></div>
+  <div class="param"><span class="label">CM Choke</span><span class="value">${yn(d.cmChoke)}</span></div>
+  <div class="param"><span class="label">TVS/ESD</span><span class="value">${yn(d.tvsProtection)}</span></div>
+</div>
+
+<div class="section-head">Identified Issues & Remediation Checklist</div>
+${issueRows}
+
+<div class="section-head">Applicable Standards</div>
+<div style="font-size:13px;line-height:2;color:#444">
+  <div><strong>Primary:</strong> ${stdLabels[d.regStandard]||d.regStandard} ${d.regClass==='B'?'Class B (Residential)':'Class A (Industrial)'}</div>
+  <div><strong>Product Type:</strong> ${typeLabels[d.productType]||d.productType}</div>
+  <div><strong>Emissions:</strong> ${d.regStandard==='fcc15b'?'FCC Part 15 Subpart B — 30 MHz to 1 GHz radiated, 150 kHz to 30 MHz conducted':'EN 55032 / CISPR 32 — 30 MHz to 1 GHz radiated, 150 kHz to 30 MHz conducted'}</div>
+  <div><strong>Immunity:</strong> IEC 61000-4-2 (ESD), IEC 61000-4-3 (Radiated), IEC 61000-4-4 (EFT/Burst), IEC 61000-4-5 (Surge), IEC 61000-4-6 (Conducted), IEC 61000-4-8 (Mag Field), IEC 61000-4-11 (Dips/Interruptions)</div>
+  ${isMedical?'<div><strong>Medical:</strong> IEC 60601-1-2:2014+A1:2020 (EMC for medical electrical equipment)</div>':''}
+  ${isAuto?'<div><strong>Automotive:</strong> CISPR 25 (vehicle-level), ISO 11452 (component-level), ISO 7637 (transients)</div>':''}
+</div>
+
+<div class="footer">
+  <strong>Prepared by Kyros Engineering</strong> — kyrosengineering.com<br>
+  This is a pre-compliance risk assessment based on design parameters. Formal compliance testing at an accredited lab is required for certification.
+</div>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script></body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `EMC_PreCompliance_Report_${date}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── Init ───────────────────────────────────────────────────
+updateLiveScore();
+</script>
+<div class="app-footer">&copy; 2026 <a href="https://kyrosengineering.com" target="_blank">Kyros Engineering</a> &mdash; Hardware Product Development</div>
+</body>
+</html>

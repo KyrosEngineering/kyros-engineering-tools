@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FirmwareViz - State Diagram Visualizer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-svg@0.4.0/cytoscape-svg.min.js"></script>
+<style>
+/* ======== VARIABLES ======== */
+:root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2332;
+    --bg-card-hover: #1f2b3d;
+    --border: #2a3a4e;
+    --text-primary: #e8edf5;
+    --text-secondary: #8899aa;
+    --text-muted: #5a6a7e;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-glow: rgba(59, 130, 246, 0.15);
+    --success: #10b981;
+    --danger: #ef4444;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+    --sidebar-w: 340px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-primary); color: var(--text-primary);
+    height: 100vh; overflow: hidden; line-height: 1.5;
+}
+
+/* ======== HEADER ======== */
+.header {
+    background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+    height: 56px; flex-shrink: 0;
+}
+.header h1 {
+    font-size: 20px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header .sub { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+.header .brand { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+
+/* ======== LAYOUT ======== */
+.layout { display: flex; height: calc(100vh - 56px); }
+
+/* ======== SIDEBAR ======== */
+.sidebar {
+    width: var(--sidebar-w); min-width: var(--sidebar-w);
+    background: var(--bg-secondary); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ======== MAIN ======== */
+.main { flex: 1; display: flex; flex-direction: column; position: relative; }
+
+/* ======== CARDS ======== */
+.card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+}
+.card-title {
+    font-size: 11px; font-weight: 700; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px;
+}
+
+/* ======== UPLOAD AREA ======== */
+.upload-area {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    transition: all 0.2s; background: var(--bg-card);
+}
+.upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent); background: var(--accent-glow);
+}
+.upload-area .icon { font-size: 32px; margin-bottom: 6px; opacity: 0.5; }
+.upload-area .label { font-size: 13px; color: var(--text-secondary); }
+.upload-area .hint { font-size: 11px; color: var(--text-muted); }
+
+/* ======== PATH INPUT ======== */
+.path-row { display: flex; gap: 6px; }
+.path-row input {
+    flex: 1; background: var(--bg-primary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text-primary);
+    font-size: 12px; font-family: 'Cascadia Code', monospace; outline: none;
+}
+.path-row input:focus { border-color: var(--accent); }
+.path-row input::placeholder { color: var(--text-muted); }
+
+/* ======== BUTTONS ======== */
+.btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 14px; border: none; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline {
+    background: transparent; color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+.btn-outline:hover { border-color: var(--text-muted); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ======== MACHINE LIST ======== */
+.machine-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px; cursor: pointer; transition: all 0.15s;
+}
+.machine-card:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+.machine-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.machine-card .name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.machine-card .meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-secondary); }
+
+/* ======== LEGEND ======== */
+.legend-panel { display: flex; flex-direction: column; gap: 2px; }
+.legend-item {
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+    border-radius: 6px; cursor: pointer; transition: all 0.12s; user-select: none;
+    font-size: 12px;
+}
+.legend-item:hover { background: rgba(255,255,255,0.04); }
+.legend-item.hidden { opacity: 0.3; }
+.legend-swatch {
+    width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0;
+    border: 2px solid transparent; transition: border-color 0.12s;
+}
+.legend-item:not(.hidden) .legend-swatch { border-color: rgba(255,255,255,0.15); }
+.legend-item.hidden .legend-swatch { border-color: rgba(255,255,255,0.06); }
+.legend-label { flex: 1; }
+.legend-count {
+    font-size: 10px; color: var(--text-muted);
+    background: var(--bg-primary); padding: 1px 6px; border-radius: 8px;
+}
+.legend-actions { display: flex; gap: 4px; margin-top: 6px; }
+
+/* ======== TOOLBAR ======== */
+.toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px; background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border); flex-wrap: wrap;
+}
+.view-btn {
+    padding: 5px 12px; border: 1px solid var(--border); background: transparent;
+    color: var(--text-secondary); border-radius: var(--radius-sm);
+    font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.12s;
+}
+.view-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.view-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.layout-btn { margin-left: 2px; }
+.sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+
+/* ======== GRAPH CONTAINER ======== */
+#cy {
+    flex: 1; background: var(--bg-primary);
+}
+
+/* ======== NODE TOOLTIP ======== */
+.node-tooltip {
+    position: fixed; z-index: 1000;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    box-shadow: var(--shadow); pointer-events: none;
+    max-width: 360px; font-size: 12px;
+    opacity: 0; transition: opacity 0.15s;
+}
+.node-tooltip.visible { opacity: 1; }
+.node-tooltip .tt-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.node-tooltip .tt-hex { color: var(--accent); font-family: monospace; }
+.node-tooltip .tt-group { color: var(--text-secondary); margin-top: 2px; }
+.node-tooltip .tt-edges { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+.node-tooltip .tt-edge { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.node-tooltip .tt-cond { color: var(--accent); font-style: italic; }
+
+/* ======== STATS BAR ======== */
+.stats-bar {
+    display: flex; gap: 14px; padding: 8px 16px;
+    background: var(--bg-secondary); border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text-secondary); flex-shrink: 0;
+}
+.stat-val { font-weight: 700; color: var(--text-primary); font-size: 13px; margin-right: 3px; }
+
+/* ======== LOADING & TOAST ======== */
+.loading { display: none; text-align: center; padding: 30px; color: var(--text-secondary); }
+.loading.active { display: block; }
+.spinner {
+    width: 28px; height: 28px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.7s linear infinite; margin: 0 auto 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast {
+    position: fixed; bottom: 20px; right: 20px; padding: 10px 18px;
+    border-radius: var(--radius-sm); font-size: 12px; font-weight: 500;
+    z-index: 2000; opacity: 0; transform: translateY(16px);
+    transition: all 0.25s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: var(--success); color: white; }
+.toast.error { background: var(--danger); color: white; }
+.toast.info { background: var(--accent); color: white; }
+
+/* ======== EMPTY STATE ======== */
+.empty-state {
+    text-align: center; color: var(--text-muted); padding: 60px 20px;
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+}
+.empty-state .icon { font-size: 56px; opacity: 0.25; margin-bottom: 12px; }
+.empty-state h2 { font-size: 18px; color: var(--text-secondary); margin-bottom: 6px; }
+.empty-state p { font-size: 13px; max-width: 380px; }
+
+/* ======== EXPORT DROPDOWN ======== */
+.dropdown-wrap { position: relative; display: inline-block; }
+.dropdown-menu {
+    display: none; position: absolute; top: 100%; right: 0; margin-top: 4px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); box-shadow: var(--shadow);
+    z-index: 100; min-width: 180px; overflow: hidden;
+}
+.dropdown-menu.show { display: block; }
+.dropdown-menu a {
+    display: block; padding: 9px 14px; color: var(--text-primary);
+    text-decoration: none; font-size: 12px; transition: background 0.12s;
+}
+.dropdown-menu a:hover { background: var(--bg-card-hover); }
+
+/* ======== SCROLLBAR ======== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ======== SEARCH ======== */
+.search-row { display: flex; gap: 6px; }
+.search-row input {
+    flex: 1; background: var(--bg-primary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 7px 10px; color: var(--text-primary);
+    font-size: 12px; outline: none;
+}
+.search-row input:focus { border-color: var(--accent); }
+.search-row input::placeholder { color: var(--text-muted); }
+.search-results { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+.search-match {
+    padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: background 0.12s;
+    display: flex; align-items: center; gap: 6px;
+}
+.search-match:hover { background: var(--bg-card-hover); }
+.search-match .sm-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.search-match .sm-name { flex: 1; }
+.search-match .sm-group { color: var(--text-muted); font-size: 10px; }
+
+/* ======== COMPLEXITY PANEL ======== */
+.complexity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cx-card {
+    background: var(--bg-primary); border-radius: var(--radius-sm);
+    padding: 8px 10px; text-align: center;
+}
+.cx-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+.cx-label { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+.cx-list { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+.cx-list .cx-item { padding: 2px 0; display: flex; align-items: center; gap: 4px; }
+.cx-list .cx-warn { color: var(--danger); }
+.cx-list .cx-ok { color: var(--success); }
+
+/* ======== RTOS PANEL ======== */
+.rtos-task {
+    padding: 8px 10px; background: var(--bg-primary); border-radius: var(--radius-sm);
+    margin-bottom: 4px; font-size: 11px;
+}
+.rtos-task .rt-name { font-weight: 700; color: var(--accent); }
+.rtos-task .rt-meta { color: var(--text-secondary); margin-top: 2px; }
+
+/* ======== DIFF PANEL ======== */
+.diff-panel { display: flex; flex-direction: column; gap: 8px; }
+.diff-select { display: flex; gap: 6px; align-items: center; }
+.diff-select select {
+    flex: 1; background: var(--bg-primary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 6px 8px; color: var(--text-primary);
+    font-size: 11px; outline: none;
+}
+.diff-select select:focus { border-color: var(--accent); }
+.diff-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.diff-added { background: rgba(16,185,129,0.2); color: var(--success); }
+.diff-removed { background: rgba(239,68,68,0.2); color: var(--danger); }
+.diff-changed { background: rgba(245,158,11,0.2); color: #f59e0b; }
+.diff-result { font-size: 11px; max-height: 200px; overflow-y: auto; }
+.diff-result .dr-item { padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+
+/* ======== STATE TABLE ======== */
+.state-tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+.state-tbl th {
+    text-align: left; padding: 4px 8px; background: var(--bg-primary);
+    color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border);
+}
+.state-tbl td {
+    padding: 3px 8px; border-bottom: 1px solid rgba(42,58,78,0.3);
+    font-family: 'Cascadia Code', monospace; font-size: 10px;
+}
+.state-tbl tr:hover td { background: var(--bg-card-hover); }
+.state-tbl tr.tbl-hidden td { opacity: 0.3; text-decoration: line-through; }
+</style>
+<script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head>
+<body>
+
+<!-- ======== HEADER ======== -->
+<div class="header">
+    <div>
+        <h1>FirmwareViz</h1>
+        <div class="sub">Firmware State Diagram Visualizer</div>
+    </div>
+    <div class="brand">Kyros Engineering</div>
+</div>
+
+<!-- ======== LAYOUT ======== -->
+<div class="layout">
+
+    <!-- ======== SIDEBAR ======== -->
+    <div class="sidebar">
+        <!-- Load firmware -->
+        <div class="card">
+            <div class="card-title">Load Firmware</div>
+            <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="icon">&#128196;</div>
+                <div class="label">Drop .c / .h files here</div>
+                <div class="hint">or click to browse</div>
+            </div>
+            <input type="file" id="fileInput" multiple accept=".c,.h,.cpp,.hpp,.ino"
+                   style="display:none" onchange="handleFileUpload(this.files)">
+            <div style="text-align:center;color:var(--text-muted);font-size:11px;margin:8px 0;">or</div>
+            <button class="btn btn-outline" onclick="loadDemo()" style="width:100%;">Try Demo — Motor Controller</button>
+        </div>
+
+        <div class="loading" id="loadingPanel"><div class="spinner"></div><div>Parsing firmware...</div></div>
+
+        <!-- Machines -->
+        <div id="machinesPanel" style="display:none">
+            <div class="card-title">State Machines</div>
+            <div id="machinesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <!-- SEARCH -->
+        <div id="searchPanel" style="display:none">
+            <div class="card-title">Search States</div>
+            <div class="search-row">
+                <input type="text" id="searchInput" placeholder="Type to find a state..." oninput="handleSearch(this.value)">
+            </div>
+            <div id="searchResults" class="search-results"></div>
+        </div>
+
+        <!-- COMPLEXITY -->
+        <div id="complexityPanel" style="display:none">
+            <div class="card-title">Complexity Metrics</div>
+            <div class="complexity-grid" id="complexityGrid"></div>
+            <div class="cx-list" id="complexityDetails"></div>
+        </div>
+
+        <!-- RTOS TASKS -->
+        <div id="rtosPanel" style="display:none">
+            <div class="card-title">RTOS Tasks <span id="rtosCount" style="color:var(--accent)"></span></div>
+            <div id="rtosList"></div>
+        </div>
+
+        <!-- DIFF MODE -->
+        <div id="diffPanel" style="display:none">
+            <div class="card-title">Diff Mode</div>
+            <div class="diff-panel">
+                <div style="font-size:11px;color:var(--text-secondary);">Compare two state machines to see added, removed, and changed states/transitions.</div>
+                <div class="diff-select">
+                    <span style="font-size:11px;color:var(--text-muted);">A:</span>
+                    <select id="diffA"></select>
+                </div>
+                <div class="diff-select">
+                    <span style="font-size:11px;color:var(--text-muted);">B:</span>
+                    <select id="diffB"></select>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="runDiff()" style="width:100%">Compare</button>
+                <div id="diffResult" class="diff-result"></div>
+            </div>
+        </div>
+
+        <!-- LEGEND -->
+        <div id="legendPanel" style="display:none">
+            <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+                Color Legend
+                <span style="font-size:10px;color:var(--text-muted);text-transform:none;letter-spacing:0;">click to hide/show</span>
+            </div>
+            <div id="legendItems" class="legend-panel"></div>
+            <div class="legend-actions">
+                <button class="btn btn-outline btn-sm" onclick="legendShowAll()">Show All</button>
+                <button class="btn btn-outline btn-sm" onclick="legendHideAll()">Hide All</button>
+                <button class="btn btn-outline btn-sm" onclick="legendSoloGroup(null)">Reset</button>
+            </div>
+        </div>
+
+        <!-- State table -->
+        <div id="stateTablePanel" style="display:none">
+            <div class="card-title">States <span id="stateCount" style="color:var(--accent)"></span></div>
+            <div style="max-height:260px;overflow-y:auto;">
+                <table class="state-tbl" id="stateTable">
+                    <thead><tr><th>Hex</th><th>State</th><th>Group</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== MAIN ======== -->
+    <div class="main">
+        <!-- Toolbar -->
+        <div class="toolbar" id="toolbar" style="display:none">
+            <button class="view-btn active" data-view="full" onclick="setView('full')">Full Diagram</button>
+            <button class="view-btn" data-view="overview" onclick="setView('overview')">Group Overview</button>
+            <div class="sep"></div>
+            <button class="view-btn layout-btn" onclick="runLayout('dagre')" title="Top-down hierarchical">Dagre</button>
+            <button class="view-btn layout-btn" onclick="runLayout('cose')" title="Force-directed">Force</button>
+            <button class="view-btn layout-btn" onclick="runLayout('circle')" title="Circle layout">Circle</button>
+            <button class="view-btn layout-btn" onclick="runLayout('grid')" title="Grid layout">Grid</button>
+            <div style="flex:1"></div>
+            <button class="btn btn-outline btn-sm" onclick="fitGraph()" title="Fit to screen">Fit</button>
+            <div class="dropdown-wrap">
+                <button class="btn btn-outline btn-sm" onclick="toggleDropdown('exportMenu')">Export</button>
+                <div class="dropdown-menu" id="exportMenu">
+                    <a href="#" onclick="exportPNG();return false">Download PNG (2x)</a>
+                    <a href="#" onclick="exportPNG(true);return false">Download PNG (transparent bg)</a>
+                    <a href="#" onclick="exportSVG();return false">Download SVG</a>
+                    <a href="#" onclick="exportPrintComposite();return false">Print-Ready Image (with legend)</a>
+                    <a href="#" onclick="browserPrint();return false">Print / Print to PDF</a>
+                    <a href="#" onclick="exportPlantUML();return false">Download PlantUML</a>
+                    <a href="#" onclick="exportCIJSON();return false">Download CI JSON Schema</a>
+                    <a href="#" onclick="exportJSON();return false">Download JSON (positions)</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cytoscape container -->
+        <div id="cy">
+            <div class="empty-state" id="emptyState">
+                <div class="icon">&#9881;</div>
+                <h2>No firmware loaded</h2>
+                <p>Upload your .c/.h firmware files or click "Try Demo" to see it in action.</p>
+            </div>
+        </div>
+
+        <!-- Stats bar -->
+        <div class="stats-bar" id="statsBar" style="display:none">
+            <div><span class="stat-val" id="sStates">0</span>States</div>
+            <div><span class="stat-val" id="sTransitions">0</span>Transitions</div>
+            <div><span class="stat-val" id="sGroups">0</span>Groups</div>
+            <div>Zoom: <span class="stat-val" id="sZoom">100%</span></div>
+            <div style="flex:1"></div>
+            <div style="color:var(--text-muted)">Scroll to zoom &middot; Drag to pan &middot; Drag nodes to rearrange</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tooltip -->
+<div class="node-tooltip" id="tooltip"></div>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+// Register dagre layout extension
+if (typeof cytoscape !== 'undefined' && typeof cytoscapeDagre !== 'undefined') {
+    cytoscape.use(cytoscapeDagre);
+}
+// Register SVG extension
+if (typeof cytoscape !== 'undefined' && typeof cytoscapeSvg !== 'undefined') {
+    cytoscape.use(cytoscapeSvg);
+}
+
+let cy = null;
+let currentMachines = [];
+let selectedMachine = 0;
+let currentView = 'full';
+let selectedGroup = null;
+let groupColors = {};
+let hiddenGroups = new Set();
+
+// ============================================================
+// Drop zone
+// ============================================================
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFileUpload(e.dataTransfer.files); });
+
+// ============================================================
+// Upload / Parse
+// ============================================================
+async function handleFileUpload(files) {
+    if (!files.length) return;
+    showLoading(true);
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f, f.name);
+    try {
+        const r = await fetch('/api/upload', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        currentMachines = d.machines;
+        toast(d.files_parsed + ' files -> ' + d.machines_found + ' state machine(s)', 'success');
+        renderMachineList();
+        if (currentMachines.length) selectMachine(0);
+        loadRTOSTasks();
+    } catch (e) { toast('Error: ' + e.message, 'error'); }
+    finally { showLoading(false); }
+}
+
+async function loadDemo() {
+    showLoading(true);
+    try {
+        const r = await fetch('/api/demo', { method: 'GET' });
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        currentMachines = d.machines;
+        toast('Demo loaded: BLDC Motor Controller — ' + d.machines_found + ' state machine(s)', 'success');
+        renderMachineList();
+        if (currentMachines.length) selectMachine(0);
+        loadRTOSTasks();
+    } catch (e) { toast('Error: ' + e.message, 'error'); }
+    finally { showLoading(false); }
+}
+
+// ============================================================
+// Machine list
+// ============================================================
+function renderMachineList() {
+    const panel = document.getElementById('machinesPanel');
+    const list = document.getElementById('machinesList');
+    panel.style.display = currentMachines.length ? 'block' : 'none';
+    list.innerHTML = '';
+    currentMachines.forEach((m, i) => {
+        const c = document.createElement('div');
+        c.className = 'machine-card' + (i === selectedMachine ? ' active' : '');
+        c.onclick = () => selectMachine(i);
+        c.innerHTML = '<div class="name">' + m.name + '</div>' +
+            '<div class="meta"><span>' + m.total_states + ' states</span>' +
+            '<span>' + m.total_transitions + ' transitions</span>' +
+            '<span>' + Object.keys(m.groups).length + ' groups</span></div>';
+        list.appendChild(c);
+    });
+}
+
+async function selectMachine(idx) {
+    selectedMachine = idx;
+    selectedGroup = null;
+    hiddenGroups.clear();
+    renderMachineList();
+    // Fetch stats for state table
+    const sr = await fetch('/api/stats?index=' + idx);
+    const stats = await sr.json();
+    allEnumList = stats.enum_list || [];
+    renderStateTable(stats.enum_list);
+    updateStatsBar(stats);
+    await renderGraph();
+    document.getElementById('toolbar').style.display = 'flex';
+    document.getElementById('statsBar').style.display = 'flex';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('searchPanel').style.display = 'block';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('searchResults').innerHTML = '';
+    // Load complexity metrics
+    loadComplexity(idx);
+    // Populate diff selects
+    populateDiffSelects();
+}
+
+// ============================================================
+// Graph rendering (Cytoscape.js)
+// ============================================================
+async function renderGraph() {
+    const grp = selectedGroup && selectedGroup !== 'all' ? '&group=' + encodeURIComponent(selectedGroup) : '';
+    const r = await fetch('/api/graph?index=' + selectedMachine + '&view=' + currentView + grp);
+    const data = await r.json();
+    if (data.error) { toast(data.error, 'error'); return; }
+
+    groupColors = data.groups || {};
+    renderLegend(groupColors);
+
+    // Destroy old instance
+    if (cy) cy.destroy();
+
+    const container = document.getElementById('cy');
+
+    cy = cytoscape({
+        container: container,
+        elements: data.elements,
+        minZoom: 0.05,
+        maxZoom: 6,
+        wheelSensitivity: 0.3,
+        boxSelectionEnabled: true,
+        style: buildCyStyle(),
+        layout: { name: 'preset' },  // start with no layout, we run one below
+    });
+
+    // Apply layout
+    runLayout(currentView === 'overview' ? 'cose' : 'dagre');
+
+    // Apply hidden groups
+    applyHiddenGroups();
+
+    // Tooltip
+    setupTooltip();
+
+    // Zoom display
+    cy.on('zoom', () => {
+        document.getElementById('sZoom').textContent = Math.round(cy.zoom() * 100) + '%';
+    });
+}
+
+function buildCyStyle() {
+    return [
+        // ---- GROUP (compound) NODES ----
+        {
+            selector: '.group-node',
+            style: {
+                'background-color': 'data(color)',
+                'background-opacity': 0.08,
+                'border-color': 'data(color)',
+                'border-width': 2,
+                'border-opacity': 0.4,
+                'label': 'data(label)',
+                'font-size': 14,
+                'font-weight': 700,
+                'color': 'data(color)',
+                'text-valign': 'top',
+                'text-halign': 'center',
+                'text-margin-y': -8,
+                'padding': 20,
+                'shape': 'roundrectangle',
+                'corner-radius': 12,
+            }
+        },
+        // ---- STATE NODES ----
+        {
+            selector: '.state-node',
+            style: {
+                'background-color': 'data(color)',
+                'background-opacity': 0.9,
+                'label': 'data(label)',
+                'font-size': 10,
+                'font-weight': 600,
+                'color': '#fff',
+                'text-valign': 'center',
+                'text-halign': 'center',
+                'text-wrap': 'wrap',
+                'text-max-width': 120,
+                'width': 'label',
+                'height': 'label',
+                'padding': 14,
+                'shape': 'roundrectangle',
+                'corner-radius': 8,
+                'border-width': 2,
+                'border-color': '#fff',
+                'border-opacity': 0.15,
+                'text-outline-color': '#000',
+                'text-outline-width': 1,
+                'text-outline-opacity': 0.4,
+                'z-index': 10,
+            }
+        },
+        // ---- GHOST NODES (external references) ----
+        {
+            selector: '.ghost-node',
+            style: {
+                'background-opacity': 0.3,
+                'border-style': 'dashed',
+                'border-opacity': 0.4,
+            }
+        },
+        // ---- OVERVIEW NODES ----
+        {
+            selector: '.overview-node',
+            style: {
+                'background-color': 'data(color)',
+                'background-opacity': 0.85,
+                'label': 'data(label)',
+                'font-size': 13,
+                'font-weight': 700,
+                'color': '#fff',
+                'text-valign': 'center',
+                'text-halign': 'center',
+                'text-wrap': 'wrap',
+                'text-max-width': 140,
+                'width': 'label',
+                'height': 'label',
+                'padding': 22,
+                'shape': 'roundrectangle',
+                'corner-radius': 14,
+                'border-width': 3,
+                'border-color': '#fff',
+                'border-opacity': 0.2,
+                'text-outline-color': '#000',
+                'text-outline-width': 1.5,
+                'text-outline-opacity': 0.5,
+            }
+        },
+        // ---- EDGES ----
+        {
+            selector: 'edge',
+            style: {
+                'width': 2,
+                'line-color': '#5a6a7e',
+                'target-arrow-color': '#5a6a7e',
+                'target-arrow-shape': 'triangle',
+                'arrow-scale': 1.1,
+                'curve-style': 'bezier',
+                'opacity': 0.7,
+                'label': 'data(label)',
+                'font-size': 8,
+                'color': '#8899aa',
+                'text-rotation': 'autorotate',
+                'text-margin-y': -8,
+                'text-outline-color': '#0a0e17',
+                'text-outline-width': 2,
+            }
+        },
+        // ---- CROSS-GROUP EDGES ----
+        {
+            selector: '.cross-edge',
+            style: {
+                'line-color': '#ff9800',
+                'target-arrow-color': '#ff9800',
+                'line-style': 'dashed',
+                'opacity': 0.6,
+                'width': 2.5,
+            }
+        },
+        // ---- OVERVIEW EDGES ----
+        {
+            selector: '.overview-edge',
+            style: {
+                'width': function(e) { return Math.min(2 + (e.data('weight') || 1), 8); },
+                'line-color': '#78909C',
+                'target-arrow-color': '#78909C',
+                'target-arrow-shape': 'triangle',
+                'arrow-scale': 1.3,
+                'curve-style': 'bezier',
+                'opacity': 0.65,
+                'label': 'data(label)',
+                'font-size': 11,
+                'font-weight': 700,
+                'color': '#e8edf5',
+                'text-outline-color': '#0a0e17',
+                'text-outline-width': 2,
+                'text-margin-y': -10,
+            }
+        },
+        // ---- HOVER / HIGHLIGHT ----
+        {
+            selector: 'node:active',
+            style: { 'overlay-color': '#3b82f6', 'overlay-opacity': 0.15 }
+        },
+        {
+            selector: '.highlighted',
+            style: {
+                'border-width': 3,
+                'border-color': '#fff',
+                'border-opacity': 0.9,
+                'z-index': 999,
+            }
+        },
+        {
+            selector: '.highlighted-edge',
+            style: {
+                'width': 4,
+                'opacity': 1,
+                'z-index': 999,
+            }
+        },
+        {
+            selector: '.dimmed',
+            style: { 'opacity': 0.12 }
+        },
+    ];
+}
+
+// ============================================================
+// Layouts
+// ============================================================
+function runLayout(name) {
+    if (!cy) return;
+
+    // For dagre with compound nodes: lay out only leaf nodes + edges
+    // Parent (group) nodes auto-expand to fit children
+    const leafNodes = cy.nodes().filter(n => !n.isParent());
+    const allEdges = cy.edges();
+
+    const opts = {
+        dagre: {
+            name: 'dagre',
+            rankDir: 'TB',
+            nodeSep: 50,
+            rankSep: 70,
+            edgeSep: 20,
+            animate: true,
+            animationDuration: 500,
+            fit: true,
+            padding: 50,
+            // Only lay out leaf nodes so compound parents auto-size
+            eles: leafNodes.union(allEdges),
+        },
+        cose: {
+            name: 'cose',
+            animate: true,
+            animationDuration: 700,
+            fit: true,
+            padding: 50,
+            nodeRepulsion: function(node) {
+                return node.isParent() ? 200000 : 80000;
+            },
+            idealEdgeLength: function(edge) {
+                return edge.hasClass('cross-edge') ? 200 : 100;
+            },
+            edgeElasticity: 80,
+            gravity: 0.25,
+            numIter: 600,
+            nestingFactor: 1.2,
+        },
+        circle: {
+            name: 'circle',
+            animate: true,
+            animationDuration: 400,
+            fit: true,
+            padding: 50,
+            eles: leafNodes.union(allEdges),
+        },
+        grid: {
+            name: 'grid',
+            animate: true,
+            animationDuration: 400,
+            fit: true,
+            padding: 50,
+            rows: undefined,
+            condense: true,
+            eles: leafNodes.union(allEdges),
+        },
+    };
+    const layout = cy.layout(opts[name] || opts.dagre);
+    layout.run();
+}
+
+function fitGraph() {
+    if (cy) cy.fit(undefined, 40);
+}
+
+// ============================================================
+// Legend (show/hide groups)
+// ============================================================
+function renderLegend(colors) {
+    const panel = document.getElementById('legendPanel');
+    const container = document.getElementById('legendItems');
+    panel.style.display = 'block';
+    container.innerHTML = '';
+
+    // Count states per group
+    const counts = {};
+    if (cy) {
+        cy.nodes('.state-node, .overview-node').forEach(n => {
+            const g = n.data('group_name');
+            counts[g] = (counts[g] || 0) + 1;
+        });
+    }
+
+    Object.entries(colors).sort((a, b) => (counts[b[0]] || 0) - (counts[a[0]] || 0)).forEach(([name, color]) => {
+        const item = document.createElement('div');
+        item.className = 'legend-item' + (hiddenGroups.has(name) ? ' hidden' : '');
+        item.innerHTML =
+            '<div class="legend-swatch" style="background:' + color + '"></div>' +
+            '<div class="legend-label">' + name + '</div>' +
+            '<div class="legend-count">' + (counts[name] || 0) + '</div>';
+        item.onclick = (e) => {
+            if (e.shiftKey) {
+                // Shift+click = solo this group
+                legendSoloGroup(name);
+            } else {
+                toggleGroup(name);
+            }
+        };
+        container.appendChild(item);
+    });
+}
+
+function toggleGroup(name) {
+    if (hiddenGroups.has(name)) hiddenGroups.delete(name);
+    else hiddenGroups.add(name);
+    applyHiddenGroups();
+    renderLegend(groupColors);
+    updateStateTableVisibility();
+}
+
+function legendShowAll() {
+    hiddenGroups.clear();
+    applyHiddenGroups();
+    renderLegend(groupColors);
+    updateStateTableVisibility();
+}
+
+function legendHideAll() {
+    Object.keys(groupColors).forEach(g => hiddenGroups.add(g));
+    applyHiddenGroups();
+    renderLegend(groupColors);
+    updateStateTableVisibility();
+}
+
+function legendSoloGroup(name) {
+    if (name === null) {
+        hiddenGroups.clear();
+    } else {
+        Object.keys(groupColors).forEach(g => hiddenGroups.add(g));
+        hiddenGroups.delete(name);
+    }
+    applyHiddenGroups();
+    renderLegend(groupColors);
+    updateStateTableVisibility();
+}
+
+function applyHiddenGroups() {
+    if (!cy) return;
+
+    // Show everything first
+    cy.elements().removeClass('dimmed').style('display', 'element');
+
+    if (hiddenGroups.size === 0) return;
+
+    // Hide nodes in hidden groups
+    cy.nodes().forEach(n => {
+        const g = n.data('group_name');
+        if (g && hiddenGroups.has(g)) {
+            n.style('display', 'none');
+        }
+    });
+
+    // Hide group compound nodes
+    cy.nodes('.group-node').forEach(n => {
+        const g = n.data('group_name');
+        if (g && hiddenGroups.has(g)) {
+            n.style('display', 'none');
+        }
+    });
+
+    // Hide edges where both endpoints are hidden
+    cy.edges().forEach(e => {
+        const srcVis = e.source().style('display') !== 'none';
+        const tgtVis = e.target().style('display') !== 'none';
+        if (!srcVis || !tgtVis) {
+            e.style('display', 'none');
+        }
+    });
+}
+
+function updateStateTableVisibility() {
+    document.querySelectorAll('#stateTable tbody tr').forEach(tr => {
+        const g = tr.dataset.group;
+        tr.classList.toggle('tbl-hidden', hiddenGroups.has(g));
+    });
+}
+
+// ============================================================
+// Tooltip & highlight on hover
+// ============================================================
+function setupTooltip() {
+    const tip = document.getElementById('tooltip');
+
+    cy.on('mouseover', 'node.state-node, node.overview-node', function(e) {
+        const n = e.target;
+        const d = n.data();
+
+        // Highlight connected
+        cy.elements().addClass('dimmed');
+        const neighborhood = n.neighborhood().add(n);
+        // Also add parent group
+        if (n.parent().length) neighborhood.merge(n.parent());
+        neighborhood.removeClass('dimmed');
+        n.addClass('highlighted');
+        n.connectedEdges().addClass('highlighted-edge');
+
+        // Build tooltip
+        let html = '<div class="tt-name">' + d.label + '</div>';
+        if (d.hex) html += '<div class="tt-hex">' + d.hex + '</div>';
+        html += '<div class="tt-group" style="color:' + (d.color || '#888') + '">' + (d.group_name || '') + '</div>';
+        if (d.full_name) html += '<div style="font-size:10px;color:var(--text-muted);margin-top:4px;word-break:break-all">' + d.full_name + '</div>';
+
+        // Connected edges info
+        const edges = n.connectedEdges(':visible');
+        if (edges.length > 0) {
+            html += '<div class="tt-edges">';
+            const outgoing = edges.filter(e => e.source().id() === n.id());
+            const incoming = edges.filter(e => e.target().id() === n.id());
+            if (outgoing.length) {
+                html += '<div style="font-weight:600;font-size:10px;margin-bottom:2px">Outgoing (' + outgoing.length + '):</div>';
+                outgoing.slice(0, 6).forEach(e => {
+                    const tgt = e.target().data('label') || e.target().id();
+                    const cond = e.data('label');
+                    html += '<div class="tt-edge">-> ' + tgt + (cond ? ' <span class="tt-cond">[' + cond + ']</span>' : '') + '</div>';
+                });
+                if (outgoing.length > 6) html += '<div class="tt-edge" style="color:var(--text-muted)">... +' + (outgoing.length - 6) + ' more</div>';
+            }
+            if (incoming.length) {
+                html += '<div style="font-weight:600;font-size:10px;margin-top:4px;margin-bottom:2px">Incoming (' + incoming.length + '):</div>';
+                incoming.slice(0, 6).forEach(e => {
+                    const src = e.source().data('label') || e.source().id();
+                    const cond = e.data('label');
+                    html += '<div class="tt-edge"><- ' + src + (cond ? ' <span class="tt-cond">[' + cond + ']</span>' : '') + '</div>';
+                });
+                if (incoming.length > 6) html += '<div class="tt-edge" style="color:var(--text-muted)">... +' + (incoming.length - 6) + ' more</div>';
+            }
+            html += '</div>';
+        }
+
+        tip.innerHTML = html;
+        tip.classList.add('visible');
+        positionTooltip(e.renderedPosition);
+    });
+
+    cy.on('mouseout', 'node', function() {
+        cy.elements().removeClass('dimmed').removeClass('highlighted').removeClass('highlighted-edge');
+        tip.classList.remove('visible');
+    });
+
+    cy.on('mousemove', 'node', function(e) {
+        positionTooltip(e.renderedPosition);
+    });
+
+    // Click on edge: show condition
+    cy.on('tap', 'edge', function(e) {
+        const d = e.target.data();
+        if (d.label) {
+            toast('Condition: ' + d.label + (d.line_number ? ' (line ' + d.line_number + ')' : ''), 'info');
+        }
+    });
+}
+
+function positionTooltip(pos) {
+    const tip = document.getElementById('tooltip');
+    const cyRect = document.getElementById('cy').getBoundingClientRect();
+    let x = cyRect.left + pos.x + 16;
+    let y = cyRect.top + pos.y + 16;
+    // Keep on screen
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (x + tw > window.innerWidth - 10) x = x - tw - 32;
+    if (y + th > window.innerHeight - 10) y = y - th - 32;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+}
+
+// ============================================================
+// View modes
+// ============================================================
+function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.view-btn[data-view]').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === view);
+    });
+    renderGraph();
+}
+
+// ============================================================
+// State table
+// ============================================================
+function renderStateTable(enumList) {
+    const panel = document.getElementById('stateTablePanel');
+    const tbody = document.getElementById('stateTable').querySelector('tbody');
+    document.getElementById('stateCount').textContent = '(' + enumList.length + ')';
+    panel.style.display = 'block';
+    tbody.innerHTML = '';
+    enumList.forEach(e => {
+        const color = groupColors[e.group] || '#546E7A';
+        const tr = document.createElement('tr');
+        tr.dataset.group = e.group;
+        tr.innerHTML = '<td style="color:var(--accent)">' + e.value + '</td>' +
+            '<td>' + shortenName(e.name) + '</td>' +
+            '<td><span style="color:' + color + '">' + e.group + '</span></td>';
+        // Click to highlight in graph
+        tr.style.cursor = 'pointer';
+        tr.onclick = () => {
+            if (!cy) return;
+            const node = cy.getElementById(e.name);
+            if (node.length) {
+                cy.animate({ center: { eles: node }, zoom: 2 }, { duration: 300 });
+                node.addClass('highlighted');
+                setTimeout(() => node.removeClass('highlighted'), 2000);
+            }
+        };
+        tbody.appendChild(tr);
+    });
+}
+
+function shortenName(name) {
+    return name
+        .replace(/^OPERATIONAL_CONTROL_STATES_/, '')
+        .replace(/^STATE_/, '').replace(/^MODE_/, '')
+        .replace(/_/g, ' ').toLowerCase()
+        .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+// ============================================================
+// Stats bar
+// ============================================================
+function updateStatsBar(stats) {
+    document.getElementById('sStates').textContent = stats.total_states;
+    document.getElementById('sTransitions').textContent = stats.total_transitions;
+    document.getElementById('sGroups').textContent = Object.keys(stats.groups).length;
+}
+
+// ============================================================
+// Export
+// ============================================================
+function toggleDropdown(id) {
+    const dd = document.getElementById(id);
+    dd.classList.toggle('show');
+    setTimeout(() => {
+        document.addEventListener('click', function cls(e) {
+            if (!e.target.closest('.dropdown-wrap')) { dd.classList.remove('show'); document.removeEventListener('click', cls); }
+        });
+    }, 10);
+}
+
+function exportPNG(transparent) {
+    if (!cy) return;
+    const opts = { scale: 2, full: true };
+    if (!transparent) opts.bg = '#0a0e17';
+    const png = cy.png(opts);
+    const fname = transparent ? 'firmware_state_diagram_transparent.png' : 'firmware_state_diagram.png';
+    downloadDataURL(png, fname);
+    toast('PNG exported' + (transparent ? ' (transparent)' : ' (2x)'), 'success');
+}
+
+function exportSVG() {
+    if (!cy) return;
+    try {
+        const svg = cy.svg({ scale: 2, full: true, bg: '#0a0e17' });
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        downloadBlob(blob, 'firmware_state_diagram.svg');
+        toast('SVG exported', 'success');
+    } catch (e) {
+        // Fallback: export as high-res PNG instead
+        toast('SVG plugin not available, exporting as PNG', 'info');
+        exportPNG();
+    }
+}
+
+function exportJSON() {
+    if (!cy) return;
+    const positions = {};
+    cy.nodes().forEach(n => { positions[n.id()] = n.position(); });
+    const data = {
+        name: currentMachines[selectedMachine]?.name || 'layout',
+        view: currentView,
+        positions: positions,
+        hiddenGroups: Array.from(hiddenGroups),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, 'firmware_layout.json');
+    toast('JSON layout exported', 'success');
+}
+
+
+function downloadDataURL(dataURL, filename) {
+    const a = document.createElement('a');
+    a.href = dataURL; a.download = filename; a.click();
+}
+function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// Utilities
+// ============================================================
+function showLoading(show) { document.getElementById('loadingPanel').classList.toggle('active', show); }
+function toast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast ' + type + ' show';
+    setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ============================================================
+// Print-ready composite export (diagram + legend + labels)
+// ============================================================
+function exportPrintComposite() {
+    if (!cy) return;
+
+    // Temporarily boost label sizes for export
+    const origStyles = [];
+    cy.nodes('.state-node').forEach(n => {
+        origStyles.push({ id: n.id(), fs: n.style('font-size'), tw: n.style('text-max-width') });
+    });
+    cy.nodes('.state-node').style({ 'font-size': 14, 'text-max-width': 180 });
+    cy.nodes('.group-node').style({ 'font-size': 18 });
+    cy.edges().style({ 'font-size': 11 });
+
+    // Render diagram to canvas
+    const pngData = cy.png({ scale: 3, bg: 'transparent', full: true });
+
+    // Restore styles
+    cy.nodes('.state-node').style({ 'font-size': 10, 'text-max-width': 120 });
+    cy.nodes('.group-node').style({ 'font-size': 14 });
+    cy.edges().style({ 'font-size': 8 });
+
+    // Create composite canvas with legend
+    const img = new Image();
+    img.onload = () => {
+        const legendW = 280;
+        const padding = 40;
+        const titleH = 60;
+        const canvasW = img.width + legendW + padding * 3;
+        const canvasH = Math.max(img.height + titleH + padding * 2, 600);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+
+        // Background
+        ctx.fillStyle = '#0a0e17';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Title
+        ctx.fillStyle = '#e8edf5';
+        ctx.font = 'bold 28px Inter, system-ui, sans-serif';
+        ctx.fillText('FirmwareViz - ' + (currentMachines[selectedMachine]?.name || 'State Diagram'), padding, padding + 32);
+        ctx.fillStyle = '#8899aa';
+        ctx.font = '16px Inter, system-ui, sans-serif';
+        const statsText = (currentMachines[selectedMachine]?.total_states || 0) + ' states, ' +
+            (currentMachines[selectedMachine]?.total_transitions || 0) + ' transitions, ' +
+            Object.keys(groupColors).length + ' groups';
+        ctx.fillText(statsText, padding, padding + 56);
+
+        // Diagram
+        ctx.drawImage(img, padding, titleH + padding);
+
+        // Legend panel on right side
+        const lx = img.width + padding * 2;
+        let ly = titleH + padding;
+        ctx.fillStyle = '#1a2332';
+        ctx.fillRect(lx - 10, ly - 10, legendW + 20, canvasH - ly);
+        ctx.fillStyle = '#8899aa';
+        ctx.font = 'bold 14px Inter, system-ui, sans-serif';
+        ctx.fillText('COLOR LEGEND', lx, ly + 14);
+        ly += 36;
+
+        // Count states per group
+        const counts = {};
+        cy.nodes('.state-node, .overview-node').forEach(n => {
+            const g = n.data('group_name');
+            counts[g] = (counts[g] || 0) + 1;
+        });
+
+        Object.entries(groupColors).sort((a, b) => (counts[b[0]] || 0) - (counts[a[0]] || 0)).forEach(([name, color]) => {
+            if (hiddenGroups.has(name)) return;  // Skip hidden groups
+            // Color swatch
+            ctx.fillStyle = color;
+            ctx.fillRect(lx, ly, 16, 16);
+            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.strokeRect(lx, ly, 16, 16);
+            // Label
+            ctx.fillStyle = '#e8edf5';
+            ctx.font = '13px Inter, system-ui, sans-serif';
+            ctx.fillText(name, lx + 24, ly + 13);
+            // Count
+            ctx.fillStyle = '#5a6a7e';
+            ctx.font = '11px Inter, system-ui, sans-serif';
+            ctx.fillText('(' + (counts[name] || 0) + ')', lx + 24 + ctx.measureText(name).width + 6, ly + 13);
+            ly += 26;
+        });
+
+        // Branding
+        ly = canvasH - 30;
+        ctx.fillStyle = '#5a6a7e';
+        ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.fillText('Kyros Engineering - FirmwareViz', lx, ly);
+
+        // Download
+        canvas.toBlob(blob => {
+            downloadBlob(blob, 'firmware_state_diagram_print.png');
+            toast('Print-ready composite exported (3x, with legend)', 'success');
+        }, 'image/png');
+    };
+    img.src = pngData;
+}
+
+function browserPrint() {
+    if (!cy) return;
+
+    // Temporarily boost labels
+    cy.nodes('.state-node').style({ 'font-size': 14, 'text-max-width': 180 });
+    cy.nodes('.group-node').style({ 'font-size': 18 });
+    cy.edges().style({ 'font-size': 11 });
+
+    const pngData = cy.png({ scale: 2, bg: '#ffffff', full: true });
+
+    // Restore
+    cy.nodes('.state-node').style({ 'font-size': 10, 'text-max-width': 120 });
+    cy.nodes('.group-node').style({ 'font-size': 14 });
+    cy.edges().style({ 'font-size': 8 });
+
+    // Build legend HTML
+    let legendHtml = '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:8px;">';
+    const counts = {};
+    cy.nodes('.state-node, .overview-node').forEach(n => {
+        const g = n.data('group_name');
+        counts[g] = (counts[g] || 0) + 1;
+    });
+    Object.entries(groupColors).sort((a, b) => (counts[b[0]] || 0) - (counts[a[0]] || 0)).forEach(([name, color]) => {
+        if (hiddenGroups.has(name)) return;
+        legendHtml += '<div style="display:flex;align-items:center;gap:6px;font-size:12px;font-family:sans-serif;">' +
+            '<div style="width:14px;height:14px;border-radius:3px;background:' + color + ';"></div>' +
+            '<span>' + name + ' (' + (counts[name] || 0) + ')</span></div>';
+    });
+    legendHtml += '</div>';
+
+    const machineName = currentMachines[selectedMachine]?.name || 'State Diagram';
+    const statsText = (currentMachines[selectedMachine]?.total_states || 0) + ' states, ' +
+        (currentMachines[selectedMachine]?.total_transitions || 0) + ' transitions';
+
+    // Open print window
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><title>FirmwareViz - ${machineName}</title>
+    <style>
+        @media print { body { margin: 0; } img { max-width: 100%; } }
+        body { font-family: Inter, system-ui, sans-serif; padding: 20px; background: white; color: #333; }
+        h1 { font-size: 22px; margin: 0 0 4px; }
+        .sub { font-size: 14px; color: #666; margin-bottom: 16px; }
+        .brand { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 2px; margin-top: 16px; }
+    </style></head><body>
+    <h1>FirmwareViz - ${machineName}</h1>
+    <div class="sub">${statsText}</div>
+    <img src="${pngData}" style="max-width:100%;">
+    ${legendHtml}
+    <div class="brand">Kyros Engineering</div>
+    </body></html>`);
+    win.document.close();
+    // Delay to let image load
+    setTimeout(() => { win.print(); }, 500);
+}
+
+// ============================================================
+// Search states with zoom-to-state
+// ============================================================
+let allEnumList = [];  // cached from last selectMachine
+
+function handleSearch(query) {
+    const results = document.getElementById('searchResults');
+    if (!query || query.length < 2) { results.innerHTML = ''; return; }
+    const q = query.toLowerCase();
+    const matches = allEnumList.filter(e =>
+        e.name.toLowerCase().includes(q) ||
+        shortenName(e.name).toLowerCase().includes(q) ||
+        e.group.toLowerCase().includes(q)
+    ).slice(0, 12);
+
+    if (!matches.length) { results.innerHTML = '<div style="padding:4px 0;color:var(--text-muted)">No matches</div>'; return; }
+
+    results.innerHTML = matches.map(e => {
+        const color = groupColors[e.group] || '#546E7A';
+        return '<div class="search-match" onclick="zoomToState(\'' + e.name.replace(/'/g, "\\'") + '\')">' +
+            '<div class="sm-dot" style="background:' + color + '"></div>' +
+            '<div class="sm-name">' + shortenName(e.name) + '</div>' +
+            '<div class="sm-group">' + e.group + '</div></div>';
+    }).join('');
+}
+
+function zoomToState(stateName) {
+    if (!cy) return;
+    const node = cy.getElementById(stateName);
+    if (node.length) {
+        // Unhide group if hidden
+        const g = node.data('group_name');
+        if (g && hiddenGroups.has(g)) {
+            hiddenGroups.delete(g);
+            applyHiddenGroups();
+            renderLegend(groupColors);
+            updateStateTableVisibility();
+        }
+        cy.animate({ center: { eles: node }, zoom: 2.5 }, { duration: 400 });
+        // Flash highlight
+        node.addClass('highlighted');
+        node.connectedEdges().addClass('highlighted-edge');
+        setTimeout(() => {
+            node.removeClass('highlighted');
+            node.connectedEdges().removeClass('highlighted-edge');
+        }, 3000);
+        toast('Found: ' + shortenName(stateName), 'info');
+    }
+}
+
+// ============================================================
+// Complexity metrics panel
+// ============================================================
+async function loadComplexity(idx) {
+    try {
+        const r = await fetch('/api/complexity?index=' + idx);
+        const data = await r.json();
+        if (data.error) return;
+
+        const panel = document.getElementById('complexityPanel');
+        panel.style.display = 'block';
+
+        const grid = document.getElementById('complexityGrid');
+        grid.innerHTML =
+            '<div class="cx-card"><div class="cx-val">' + data.cyclomatic_complexity + '</div><div class="cx-label">Cyclomatic Complexity</div></div>' +
+            '<div class="cx-card"><div class="cx-val">' + data.unreachable_states.length + '</div><div class="cx-label">Unreachable States</div></div>' +
+            '<div class="cx-card"><div class="cx-val">' + data.dead_end_states.length + '</div><div class="cx-label">Dead-End States</div></div>' +
+            '<div class="cx-card"><div class="cx-val">' + data.potential_deadlocks.length + '</div><div class="cx-label">Potential Deadlocks</div></div>';
+
+        const details = document.getElementById('complexityDetails');
+        let html = '';
+        if (data.max_fan_in) html += '<div class="cx-item cx-ok">Max fan-in: ' + shortenName(data.max_fan_in.state) + ' (' + data.max_fan_in.count + ')</div>';
+        if (data.max_fan_out) html += '<div class="cx-item cx-ok">Max fan-out: ' + shortenName(data.max_fan_out.state) + ' (' + data.max_fan_out.count + ')</div>';
+        if (data.unreachable_states.length) {
+            html += '<div style="margin-top:4px;font-weight:600;color:var(--danger);font-size:10px">Unreachable:</div>';
+            data.unreachable_states.forEach(s => {
+                html += '<div class="cx-item cx-warn" style="cursor:pointer" onclick="zoomToState(\'' + s.replace(/'/g, "\\'") + '\')">' + shortenName(s) + '</div>';
+            });
+        }
+        if (data.potential_deadlocks.length) {
+            html += '<div style="margin-top:4px;font-weight:600;color:var(--danger);font-size:10px">Deadlock risk:</div>';
+            data.potential_deadlocks.forEach(s => {
+                html += '<div class="cx-item cx-warn" style="cursor:pointer" onclick="zoomToState(\'' + s.replace(/'/g, "\\'") + '\')">' + shortenName(s) + '</div>';
+            });
+        }
+        if (!data.unreachable_states.length && !data.potential_deadlocks.length) {
+            html += '<div class="cx-item cx-ok" style="margin-top:4px;">No issues detected</div>';
+        }
+        details.innerHTML = html;
+    } catch (e) { /* complexity endpoint not available */ }
+}
+
+// ============================================================
+// RTOS task panel
+// ============================================================
+async function loadRTOSTasks() {
+    try {
+        const r = await fetch('/api/rtos-tasks');
+        const data = await r.json();
+        if (data.error || !data.tasks || !data.tasks.length) {
+            document.getElementById('rtosPanel').style.display = 'none';
+            return;
+        }
+        document.getElementById('rtosPanel').style.display = 'block';
+        document.getElementById('rtosCount').textContent = '(' + data.tasks.length + ')';
+        const list = document.getElementById('rtosList');
+        list.innerHTML = data.tasks.map(t =>
+            '<div class="rtos-task">' +
+            '<div class="rt-name">' + (t.name || t.function) + '</div>' +
+            '<div class="rt-meta">' +
+            (t.priority !== null ? 'Priority: ' + t.priority + ' ' : '') +
+            (t.stack_size !== null ? 'Stack: ' + t.stack_size + ' ' : '') +
+            'File: ' + t.file + ':' + t.line +
+            '</div>' +
+            (t.delays && t.delays.length ? '<div class="rt-meta" style="color:var(--accent)">Delays: ' + t.delays.map(d => d.ticks + ' ticks').join(', ') + '</div>' : '') +
+            '</div>'
+        ).join('');
+    } catch (e) { /* rtos endpoint not available */ }
+}
+
+// ============================================================
+// Diff mode — compare two state machines
+// ============================================================
+function populateDiffSelects() {
+    if (currentMachines.length < 2) {
+        document.getElementById('diffPanel').style.display = 'none';
+        return;
+    }
+    document.getElementById('diffPanel').style.display = 'block';
+    const optHtml = currentMachines.map((m, i) => '<option value="' + i + '">' + m.name + ' (' + m.total_states + ' states)</option>').join('');
+    document.getElementById('diffA').innerHTML = optHtml;
+    document.getElementById('diffB').innerHTML = optHtml;
+    if (currentMachines.length > 1) document.getElementById('diffB').selectedIndex = 1;
+}
+
+async function runDiff() {
+    const idxA = parseInt(document.getElementById('diffA').value);
+    const idxB = parseInt(document.getElementById('diffB').value);
+    if (idxA === idxB) { toast('Select two different machines', 'error'); return; }
+
+    try {
+        const r = await fetch('/api/diff?a=' + idxA + '&b=' + idxB);
+        const data = await r.json();
+        if (data.error) { toast(data.error, 'error'); return; }
+
+        const result = document.getElementById('diffResult');
+        let html = '';
+
+        if (data.added_states.length) {
+            html += '<div style="font-weight:600;margin-top:4px">States added in B:</div>';
+            data.added_states.forEach(s => {
+                html += '<div class="dr-item"><span class="diff-badge diff-added">+</span> ' + shortenName(s) + '</div>';
+            });
+        }
+        if (data.removed_states.length) {
+            html += '<div style="font-weight:600;margin-top:4px">States removed from A:</div>';
+            data.removed_states.forEach(s => {
+                html += '<div class="dr-item"><span class="diff-badge diff-removed">-</span> ' + shortenName(s) + '</div>';
+            });
+        }
+        if (data.added_transitions.length) {
+            html += '<div style="font-weight:600;margin-top:4px">Transitions added (' + data.added_transitions.length + '):</div>';
+            data.added_transitions.slice(0, 10).forEach(t => {
+                html += '<div class="dr-item"><span class="diff-badge diff-added">+</span> ' + shortenName(t[0]) + ' → ' + shortenName(t[1]) + '</div>';
+            });
+            if (data.added_transitions.length > 10) html += '<div class="dr-item" style="color:var(--text-muted)">... +' + (data.added_transitions.length - 10) + ' more</div>';
+        }
+        if (data.removed_transitions.length) {
+            html += '<div style="font-weight:600;margin-top:4px">Transitions removed (' + data.removed_transitions.length + '):</div>';
+            data.removed_transitions.slice(0, 10).forEach(t => {
+                html += '<div class="dr-item"><span class="diff-badge diff-removed">-</span> ' + shortenName(t[0]) + ' → ' + shortenName(t[1]) + '</div>';
+            });
+            if (data.removed_transitions.length > 10) html += '<div class="dr-item" style="color:var(--text-muted)">... +' + (data.removed_transitions.length - 10) + ' more</div>';
+        }
+        if (!data.added_states.length && !data.removed_states.length && !data.added_transitions.length && !data.removed_transitions.length) {
+            html = '<div style="color:var(--success);padding:8px 0;">Machines are identical</div>';
+        } else {
+            html = '<div style="color:var(--text-muted);margin-bottom:4px;font-size:10px">' +
+                data.common_states + ' common states, ' + data.common_transitions + ' common transitions</div>' + html;
+        }
+        result.innerHTML = html;
+    } catch (e) { toast('Diff error: ' + e.message, 'error'); }
+}
+
+// ============================================================
+// PlantUML export
+// ============================================================
+async function exportPlantUML() {
+    try {
+        const grp = selectedGroup && selectedGroup !== 'all' ? '&group=' + encodeURIComponent(selectedGroup) : '';
+        const r = await fetch('/api/plantuml?index=' + selectedMachine + grp);
+        const data = await r.json();
+        if (data.error) { toast(data.error, 'error'); return; }
+        const blob = new Blob([data.plantuml], { type: 'text/plain' });
+        downloadBlob(blob, 'firmware_state_diagram.puml');
+        toast('PlantUML exported', 'success');
+    } catch (e) { toast('PlantUML export failed', 'error'); }
+}
+
+// ============================================================
+// CI JSON schema export
+// ============================================================
+async function exportCIJSON() {
+    try {
+        const r = await fetch('/api/ci-json?index=' + selectedMachine);
+        const data = await r.json();
+        if (data.error) { toast(data.error, 'error'); return; }
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, 'firmware_state_machine.ci.json');
+        toast('CI JSON schema exported', 'success');
+    } catch (e) { toast('CI JSON export failed', 'error'); }
+}
+
+</script>
+</body>
+</html>

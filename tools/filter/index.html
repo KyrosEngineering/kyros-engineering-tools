@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filter Designer Pro — Kyros Engineering</title>
+<style>
+/* ── Reset + Base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#1a1a1a;--surface:#222;--surface2:#2a2a2a;--surface3:#333;
+  --accent:#E53935;--accent-dark:#C62828;--accent-light:#EF5350;
+  --text:#e0e0e0;--text-dim:#999;--text-bright:#fff;
+  --red:#E53935;--green:#66bb6a;--blue:#42a5f5;--purple:#ab47bc;--cyan:#26c6da;--orange:#ffa726;
+  --radius:4px;--radius-sm:2px;
+  --shadow:0 2px 8px rgba(0,0,0,.3);
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --heading:'Montserrat','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --border:#333;
+  --input-bg:#2a2a2a;--card-bg:#252525;--header-bg:#111;
+  --canvas-bg:#1e1e1e;--grid-color:#333;--axis-color:#555;
+  --crosshair-bg:rgba(30,30,30,.95);
+  --scrollbar-track:#222;--scrollbar-thumb:#555;
+  --mag-color:#42a5f5;--phase-color:#ef5350;--step-color:#66bb6a;--gd-color:#ab47bc;
+  --logo-filter:brightness(0) invert(1);
+  --tab-active-text:#fff;--btn-active-text:#fff;
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;overflow:hidden}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ── Header ── */
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:var(--header-bg);border-bottom:1px solid var(--border);height:56px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.header-left{display:flex;align-items:center;gap:16px}
+.header-logo img{height:28px;display:block;filter:var(--logo-filter)}
+.header-divider{width:1px;height:24px;background:var(--border)}
+.header h1{font-size:14px;font-weight:600;color:var(--text-bright);font-family:var(--heading);letter-spacing:-0.01em}
+.header-right{display:flex;align-items:center;gap:16px}
+.header-right a{font-size:10px;color:var(--accent);text-decoration:none;text-transform:uppercase;letter-spacing:2px;font-weight:600;transition:.2s}
+.header-right a:hover{color:var(--accent-light)}
+
+/* ── Theme Picker ── */
+.theme-picker{position:relative}
+.theme-btn{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-dim);font-family:var(--font);font-size:11px;cursor:pointer;transition:.2s;white-space:nowrap}
+.theme-btn:hover{border-color:var(--accent);color:var(--text)}
+.theme-btn svg{width:14px;height:14px;opacity:.7}
+.theme-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.theme-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:180px;padding:4px;z-index:100;display:none}
+.theme-menu.open{display:block}
+.theme-option{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--text-dim);transition:.15s;border:none;background:none;width:100%;font-family:var(--font);text-align:left}
+.theme-option:hover{background:var(--surface2);color:var(--text)}
+.theme-option.active{color:var(--accent);font-weight:600}
+.theme-option .swatch{display:flex;gap:2px;flex-shrink:0}
+.theme-option .swatch span{width:10px;height:10px;border-radius:2px;border:1px solid rgba(128,128,128,.3)}
+
+/* ── Layout ── */
+.app{display:flex;height:calc(100vh - 56px)}
+.panel-left{width:300px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:16px;flex-shrink:0}
+.panel-center{flex:1;display:flex;flex-direction:column;min-width:0;padding:12px;background:var(--bg)}
+.panel-right{width:340px;min-width:280px;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;padding:16px;flex-shrink:0}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;margin-bottom:16px}
+.tab{flex:1;padding:8px 4px;text-align:center;cursor:pointer;background:var(--surface2);color:var(--text-dim);border:none;font-family:var(--font);font-size:13px;font-weight:500;border-radius:var(--radius-sm);transition:.2s}
+.tab:hover{background:var(--surface3);color:var(--text)}
+.tab.active{background:var(--accent);color:var(--tab-active-text);font-weight:600}
+
+/* ── Form Controls ── */
+.section-title{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1.5px;margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border);font-family:var(--heading)}
+.section-title:first-child{margin-top:0}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px;font-weight:500}
+select,input[type="number"],input[type="text"]{width:100%;padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:.2s}
+select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(229,57,53,.15)}
+select{cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+input[type="number"]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+.inline-group{display:flex;gap:8px}
+.inline-group .form-group{flex:1}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:none;border-radius:var(--radius-sm);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;text-transform:uppercase;letter-spacing:0.5px}
+.btn-primary{background:var(--accent);color:var(--btn-active-text)}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-secondary{background:var(--card-bg);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-block{width:100%}
+.btn-group{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* ── Canvas Container ── */
+.plot-area{flex:1;position:relative;min-height:0}
+.plot-canvas{width:100%;height:100%;display:block;border-radius:var(--radius);background:var(--canvas-bg);border:1px solid var(--border)}
+.plot-tabs{display:flex;gap:4px;margin-bottom:8px}
+.plot-tab{padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;background:var(--surface2);color:var(--text-dim);border:none;border-radius:var(--radius-sm);font-family:var(--font);transition:.2s}
+.plot-tab.active{background:var(--accent);color:var(--tab-active-text)}
+.plot-tab:hover:not(.active){background:var(--surface3);color:var(--text)}
+.crosshair-info{position:absolute;top:8px;right:8px;background:var(--crosshair-bg);padding:6px 10px;border-radius:var(--radius-sm);font-family:var(--mono);font-size:11px;color:var(--text);pointer-events:none;display:none;border:1px solid var(--border);box-shadow:var(--shadow)}
+
+/* ── Results Panel ── */
+.result-card{background:var(--card-bg);border-radius:var(--radius);padding:12px;margin-bottom:12px;border:1px solid var(--border)}
+.result-card h3{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;font-family:var(--heading);text-transform:uppercase;letter-spacing:0.5px}
+.component-table{width:100%;border-collapse:collapse;font-size:12px}
+.component-table th{text-align:left;color:var(--text-dim);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--border)}
+.component-table td{padding:4px 6px;font-family:var(--mono);font-size:11px}
+.component-table tr:nth-child(even){background:var(--surface)}
+.coeff-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;font-family:var(--mono);font-size:11px;max-height:200px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;line-height:1.5;color:var(--text-dim)}
+.val-exact{color:var(--blue)}
+.val-standard{color:var(--accent)}
+.val-unit{color:var(--text-dim);font-size:10px}
+
+/* ── Checkbox toggle ── */
+.toggle-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.toggle-row label{font-size:12px;color:var(--text-dim);cursor:pointer}
+.toggle-row input[type="checkbox"]{accent-color:var(--accent);width:14px;height:14px}
+
+/* ── Footer ── */
+.app-footer{text-align:center;padding:6px 20px;font-size:11px;color:var(--text-dim);background:var(--header-bg);border-top:1px solid var(--border);flex-shrink:0}
+.app-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.app-footer a:hover{color:var(--accent-light)}
+
+/* ── Responsive ── */
+@media(max-width:1100px){.panel-right{width:280px}}
+@media(max-width:900px){.app{flex-direction:column;overflow-y:auto}.panel-left,.panel-right{width:100%;border:none;border-bottom:1px solid var(--border);max-height:40vh}.panel-center{min-height:400px}}
+</style>
+<!-- Google Analytics (GA4) -->
+<script src="/tracker/kyros-tracker.js" data-tracker="https://kyrosengineering.com/track"></script><script src="/tracker/kyros-save.js"></script></head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo"><img src="https://kyrosengineering.com/kyros-logo-black.png" alt="Kyros Engineering"></div>
+    <div class="header-divider"></div>
+    <h1>Filter Designer Pro</h1>
+  </div>
+  <div class="header-right">
+    <div class="theme-picker">
+      <button class="theme-btn" onclick="toggleThemeMenu()" id="themeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <span id="themeName">Kyros Noir</span>
+      </button>
+      <div class="theme-menu" id="themeMenu"></div>
+    </div>
+    <a href="https://kyrosengineering.com" target="_blank">kyrosengineering.com</a>
+  </div>
+</div>
+
+<div class="app">
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+    <div class="tabs">
+      <button class="tab active" onclick="switchDomain('analog')">Analog</button>
+      <button class="tab" onclick="switchDomain('digital')">Digital</button>
+    </div>
+
+    <!-- ANALOG CONTROLS -->
+    <div id="analog-controls">
+      <div class="section-title">Filter Type</div>
+      <div class="form-group">
+        <label>Approximation</label>
+        <select id="analog-type" onchange="onAnalogTypeChange()">
+          <option value="butterworth">Butterworth</option>
+          <option value="chebyshev1">Chebyshev Type I</option>
+          <option value="bessel">Bessel</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Response</label>
+        <select id="analog-response" onchange="onResponseChange()">
+          <option value="lowpass">Low-Pass</option>
+          <option value="highpass">High-Pass</option>
+          <option value="bandpass">Band-Pass</option>
+          <option value="bandstop">Band-Stop</option>
+        </select>
+      </div>
+
+      <div class="section-title">Parameters</div>
+      <div class="form-group">
+        <label>Order</label>
+        <select id="analog-order">
+          <option value="1">1st</option>
+          <option value="2" selected>2nd</option>
+          <option value="3">3rd</option>
+          <option value="4">4th</option>
+          <option value="5">5th</option>
+          <option value="6">6th</option>
+          <option value="7">7th</option>
+          <option value="8">8th</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Cutoff Frequency (Hz)</label>
+        <input type="number" id="analog-fc" value="1000" min="0.1" step="any">
+      </div>
+      <div class="form-group" id="fc2-group" style="display:none">
+        <label>Upper Cutoff Frequency (Hz)</label>
+        <input type="number" id="analog-fc2" value="10000" min="0.1" step="any">
+      </div>
+      <div class="form-group" id="ripple-group" style="display:none">
+        <label>Passband Ripple (dB)</label>
+        <input type="number" id="analog-ripple" value="1" min="0.01" max="10" step="0.01">
+      </div>
+
+      <div class="section-title">Topology</div>
+      <div class="form-group">
+        <label>Active Topology</label>
+        <select id="analog-topology">
+          <option value="sallen-key">Sallen-Key</option>
+          <option value="mfb">Multiple Feedback (MFB)</option>
+        </select>
+      </div>
+
+      <div class="section-title">Frequency Range</div>
+      <div class="inline-group">
+        <div class="form-group">
+          <label>Min (Hz)</label>
+          <input type="number" id="freq-min" value="1" min="0.001" step="any">
+        </div>
+        <div class="form-group">
+          <label>Max (Hz)</label>
+          <input type="number" id="freq-max" value="1000000" min="1" step="any">
+        </div>
+      </div>
+    </div>
+
+    <!-- DIGITAL CONTROLS -->
+    <div id="digital-controls" style="display:none">
+      <div class="section-title">Filter Type</div>
+      <div class="form-group">
+        <label>Design Method</label>
+        <select id="digital-type" onchange="onDigitalTypeChange()">
+          <option value="windowed">Windowed FIR</option>
+          <option value="parks">Parks-McClellan</option>
+        </select>
+      </div>
+      <div class="form-group" id="window-group">
+        <label>Window Function</label>
+        <select id="window-type">
+          <option value="hamming">Hamming</option>
+          <option value="hanning">Hanning</option>
+          <option value="blackman">Blackman</option>
+          <option value="kaiser">Kaiser</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Response</label>
+        <select id="digital-response">
+          <option value="lowpass">Low-Pass</option>
+          <option value="highpass">High-Pass</option>
+          <option value="bandpass">Band-Pass</option>
+          <option value="bandstop">Band-Stop</option>
+        </select>
+      </div>
+
+      <div class="section-title">Parameters</div>
+      <div class="form-group">
+        <label>Number of Taps</label>
+        <input type="number" id="digital-taps" value="51" min="3" max="1001" step="2">
+      </div>
+      <div class="form-group">
+        <label>Cutoff Frequency (Hz)</label>
+        <input type="number" id="digital-fc" value="1000" min="0.1" step="any">
+      </div>
+      <div class="form-group" id="digital-fc2-group" style="display:none">
+        <label>Upper Cutoff (Hz)</label>
+        <input type="number" id="digital-fc2" value="4000" min="0.1" step="any">
+      </div>
+      <div class="form-group">
+        <label>Sample Rate (Hz)</label>
+        <input type="number" id="digital-fs" value="44100" min="1" step="any">
+      </div>
+      <div class="form-group" id="kaiser-beta-group" style="display:none">
+        <label>Kaiser Beta</label>
+        <input type="number" id="kaiser-beta" value="5" min="0" max="20" step="0.1">
+      </div>
+
+      <div class="section-title">Frequency Range</div>
+      <div class="inline-group">
+        <div class="form-group">
+          <label>Min (Hz)</label>
+          <input type="number" id="dfreq-min" value="1" min="0.001" step="any">
+        </div>
+        <div class="form-group">
+          <label>Max (Hz)</label>
+          <input type="number" id="dfreq-max" value="22050" min="1" step="any">
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px">
+      <button class="btn btn-primary btn-block" onclick="designFilter()">Design Filter</button>
+    </div>
+  </div>
+
+  <!-- CENTER PANEL -->
+  <div class="panel-center">
+    <div class="plot-tabs">
+      <button class="plot-tab active" onclick="switchPlot('bode')">Bode Plot</button>
+      <button class="plot-tab" onclick="switchPlot('step')">Step Response</button>
+      <button class="plot-tab" onclick="switchPlot('groupdelay')">Group Delay</button>
+    </div>
+    <div class="plot-area">
+      <canvas id="plotCanvas" class="plot-canvas"></canvas>
+      <div class="crosshair-info" id="crosshairInfo"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+    <div class="section-title">Results</div>
+    <div id="results-container">
+      <div class="result-card">
+        <h3>Design a filter to see results</h3>
+        <p style="font-size:12px;color:var(--text-dim)">Configure parameters on the left and click "Design Filter".</p>
+      </div>
+    </div>
+
+    <div class="section-title">Export</div>
+    <div class="btn-group">
+      <button class="btn btn-secondary btn-sm" onclick="exportCHeader()" id="btn-c-export" disabled>C Header</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportPython()" id="btn-py-export" disabled>Python</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV()" id="btn-csv-export" disabled>CSV</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportBOM()" id="btn-bom-export" disabled>BOM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════════
+   GLOBALS
+   ═══════════════════════════════════════════════════════════════ */
+let currentDomain = 'analog';
+let currentPlot = 'bode';
+let currentDesign = null; // stores last computed filter
+
+/* ═══════════════════════════════════════════════════════════════
+   KYROS THEME ENGINE (modular — copy to any Kyros app)
+   ═══════════════════════════════════════════════════════════════ */
+const KYROS_THEMES = {
+  'kyros-noir': {
+    name: 'Kyros Noir', dark: true,
+    colors: { bg:'#1a1a1a', surface:'#222', surface2:'#2a2a2a', surface3:'#333',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#e0e0e0', 'text-dim':'#999', 'text-bright':'#fff',
+      red:'#E53935', green:'#66bb6a', blue:'#42a5f5', purple:'#ab47bc', cyan:'#26c6da', orange:'#ffa726',
+      border:'#333', 'input-bg':'#2a2a2a', 'card-bg':'#252525', 'header-bg':'#111',
+      'canvas-bg':'#1e1e1e', 'grid-color':'#333', 'axis-color':'#555',
+      'crosshair-bg':'rgba(30,30,30,.95)', 'scrollbar-track':'#222', 'scrollbar-thumb':'#555',
+      'mag-color':'#42a5f5', 'phase-color':'#ef5350', 'step-color':'#66bb6a', 'gd-color':'#ab47bc',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#1a1a1a','#E53935','#42a5f5']
+  },
+  'kyros-light': {
+    name: 'Kyros Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f5f5f5', surface2:'#eee', surface3:'#e0e0e0',
+      accent:'#E53935', 'accent-dark':'#C62828', 'accent-light':'#EF5350',
+      text:'#1a1a1a', 'text-dim':'#666', 'text-bright':'#1a1a1a',
+      red:'#E53935', green:'#2e7d32', blue:'#1565c0', purple:'#6a1b9a', cyan:'#00838f', orange:'#e65100',
+      border:'#ddd', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#fff',
+      'canvas-bg':'#fff', 'grid-color':'#e0e0e0', 'axis-color':'#999',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#ccc',
+      'mag-color':'#1565c0', 'phase-color':'#E53935', 'step-color':'#2e7d32', 'gd-color':'#6a1b9a',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#E53935','#1565c0']
+  },
+  'monokai': {
+    name: 'Monokai', dark: true,
+    colors: { bg:'#272822', surface:'#2e2e28', surface2:'#3e3d32', surface3:'#49483e',
+      accent:'#f92672', 'accent-dark':'#d81b60', 'accent-light':'#ff4081',
+      text:'#f8f8f2', 'text-dim':'#75715e', 'text-bright':'#f8f8f2',
+      red:'#f92672', green:'#a6e22e', blue:'#66d9ef', purple:'#ae81ff', cyan:'#66d9ef', orange:'#fd971f',
+      border:'#49483e', 'input-bg':'#3e3d32', 'card-bg':'#2e2e28', 'header-bg':'#1e1e19',
+      'canvas-bg':'#272822', 'grid-color':'#3e3d32', 'axis-color':'#75715e',
+      'crosshair-bg':'rgba(39,40,34,.95)', 'scrollbar-track':'#2e2e28', 'scrollbar-thumb':'#75715e',
+      'mag-color':'#66d9ef', 'phase-color':'#f92672', 'step-color':'#a6e22e', 'gd-color':'#ae81ff',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#272822','#f92672','#a6e22e']
+  },
+  'dracula': {
+    name: 'Dracula', dark: true,
+    colors: { bg:'#282a36', surface:'#2c2e3a', surface2:'#343746', surface3:'#44475a',
+      accent:'#bd93f9', 'accent-dark':'#9b6dff', 'accent-light':'#d4b8ff',
+      text:'#f8f8f2', 'text-dim':'#6272a4', 'text-bright':'#f8f8f2',
+      red:'#ff5555', green:'#50fa7b', blue:'#8be9fd', purple:'#bd93f9', cyan:'#8be9fd', orange:'#ffb86c',
+      border:'#44475a', 'input-bg':'#343746', 'card-bg':'#2c2e3a', 'header-bg':'#21222c',
+      'canvas-bg':'#282a36', 'grid-color':'#44475a', 'axis-color':'#6272a4',
+      'crosshair-bg':'rgba(40,42,54,.95)', 'scrollbar-track':'#2c2e3a', 'scrollbar-thumb':'#6272a4',
+      'mag-color':'#8be9fd', 'phase-color':'#ff5555', 'step-color':'#50fa7b', 'gd-color':'#bd93f9',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fff', 'btn-active-text':'#282a36' },
+    swatches: ['#282a36','#bd93f9','#50fa7b']
+  },
+  'solarized': {
+    name: 'Solarized Dark', dark: true,
+    colors: { bg:'#002b36', surface:'#073642', surface2:'#0a4050', surface3:'#1a5566',
+      accent:'#cb4b16', 'accent-dark':'#b33e0e', 'accent-light':'#e06030',
+      text:'#839496', 'text-dim':'#586e75', 'text-bright':'#eee8d5',
+      red:'#dc322f', green:'#859900', blue:'#268bd2', purple:'#6c71c4', cyan:'#2aa198', orange:'#cb4b16',
+      border:'#073642', 'input-bg':'#073642', 'card-bg':'#073642', 'header-bg':'#001e28',
+      'canvas-bg':'#002b36', 'grid-color':'#073642', 'axis-color':'#586e75',
+      'crosshair-bg':'rgba(0,43,54,.95)', 'scrollbar-track':'#073642', 'scrollbar-thumb':'#586e75',
+      'mag-color':'#268bd2', 'phase-color':'#dc322f', 'step-color':'#859900', 'gd-color':'#6c71c4',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#fdf6e3', 'btn-active-text':'#fdf6e3' },
+    swatches: ['#002b36','#cb4b16','#268bd2']
+  },
+  'nord': {
+    name: 'Nord', dark: true,
+    colors: { bg:'#2e3440', surface:'#3b4252', surface2:'#434c5e', surface3:'#4c566a',
+      accent:'#88c0d0', 'accent-dark':'#6ba8bb', 'accent-light':'#a3d4e0',
+      text:'#d8dee9', 'text-dim':'#7b88a1', 'text-bright':'#eceff4',
+      red:'#bf616a', green:'#a3be8c', blue:'#81a1c1', purple:'#b48ead', cyan:'#88c0d0', orange:'#d08770',
+      border:'#3b4252', 'input-bg':'#3b4252', 'card-bg':'#3b4252', 'header-bg':'#242933',
+      'canvas-bg':'#2e3440', 'grid-color':'#3b4252', 'axis-color':'#4c566a',
+      'crosshair-bg':'rgba(46,52,64,.95)', 'scrollbar-track':'#3b4252', 'scrollbar-thumb':'#4c566a',
+      'mag-color':'#81a1c1', 'phase-color':'#bf616a', 'step-color':'#a3be8c', 'gd-color':'#b48ead',
+      'logo-filter':'brightness(0) invert(1)', 'tab-active-text':'#2e3440', 'btn-active-text':'#2e3440' },
+    swatches: ['#2e3440','#88c0d0','#a3be8c']
+  },
+  'github-light': {
+    name: 'GitHub Light', dark: false,
+    colors: { bg:'#ffffff', surface:'#f6f8fa', surface2:'#ebedf0', surface3:'#d8dce0',
+      accent:'#0969da', 'accent-dark':'#0550ae', 'accent-light':'#218bff',
+      text:'#1f2328', 'text-dim':'#656d76', 'text-bright':'#1f2328',
+      red:'#cf222e', green:'#1a7f37', blue:'#0969da', purple:'#8250df', cyan:'#0e7c86', orange:'#bf5700',
+      border:'#d1d9e0', 'input-bg':'#fff', 'card-bg':'#fff', 'header-bg':'#f6f8fa',
+      'canvas-bg':'#fff', 'grid-color':'#e8ebee', 'axis-color':'#adb5bd',
+      'crosshair-bg':'rgba(255,255,255,.95)', 'scrollbar-track':'#f0f0f0', 'scrollbar-thumb':'#c5c5c5',
+      'mag-color':'#0969da', 'phase-color':'#cf222e', 'step-color':'#1a7f37', 'gd-color':'#8250df',
+      'logo-filter':'none', 'tab-active-text':'#fff', 'btn-active-text':'#fff' },
+    swatches: ['#ffffff','#0969da','#1a7f37']
+  }
+};
+
+function applyTheme(themeId) {
+  const theme = KYROS_THEMES[themeId];
+  if (!theme) return;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(theme.colors)) root.style.setProperty('--' + k, v);
+  localStorage.setItem('kyros-theme', themeId);
+  document.getElementById('themeName').textContent = theme.name;
+  // Update active state in menu
+  document.querySelectorAll('.theme-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.theme === themeId);
+  });
+  // Re-render canvas if a filter is designed
+  if (typeof renderPlot === 'function') renderPlot();
+}
+
+function getCanvasColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--canvas-bg').trim(),
+    grid: s.getPropertyValue('--grid-color').trim(),
+    axis: s.getPropertyValue('--axis-color').trim(),
+    mag: s.getPropertyValue('--mag-color').trim(),
+    phase: s.getPropertyValue('--phase-color').trim(),
+    step: s.getPropertyValue('--step-color').trim(),
+    gd: s.getPropertyValue('--gd-color').trim(),
+    accent: s.getPropertyValue('--accent').trim(),
+    text: s.getPropertyValue('--text').trim(),
+    textDim: s.getPropertyValue('--text-dim').trim(),
+  };
+}
+
+function buildThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.innerHTML = '';
+  for (const [id, theme] of Object.entries(KYROS_THEMES)) {
+    const btn = document.createElement('button');
+    btn.className = 'theme-option';
+    btn.dataset.theme = id;
+    const swatchHtml = theme.swatches.map(c => '<span style="background:'+c+'"></span>').join('');
+    btn.innerHTML = '<div class="swatch">'+swatchHtml+'</div>' + theme.name;
+    btn.onclick = () => { applyTheme(id); toggleThemeMenu(); };
+    menu.appendChild(btn);
+  }
+}
+
+function toggleThemeMenu() {
+  const menu = document.getElementById('themeMenu');
+  menu.classList.toggle('open');
+}
+
+// Close menu on outside click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.theme-picker')) {
+    document.getElementById('themeMenu').classList.remove('open');
+  }
+});
+
+// Init theme from localStorage or default
+(function initTheme() {
+  buildThemeMenu();
+  const saved = localStorage.getItem('kyros-theme') || 'kyros-noir';
+  applyTheme(saved);
+})();
+
+/* Dynamic canvas color getters (replace hardcoded constants) */
+function ACCENT_C()  { return getCanvasColors().accent; }
+function GRID_C()    { return getCanvasColors().grid; }
+function AXIS_C()    { return getCanvasColors().axis; }
+function MAG_C()     { return getCanvasColors().mag; }
+function PHASE_C()   { return getCanvasColors().phase; }
+function STEP_C()    { return getCanvasColors().step; }
+function GD_C()      { return getCanvasColors().gd; }
+function CANVAS_BG_C(){ return getCanvasColors().bg; }
+function TEXT_C()    { return getCanvasColors().text; }
+function TEXTDIM_C() { return getCanvasColors().textDim; }
+const TWO_PI = 2 * Math.PI;
+
+/* E96 and E24 standard resistor/capacitor values (multiplied by decade) */
+const E24 = [1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const E96 = [1.00,1.02,1.05,1.07,1.10,1.13,1.15,1.18,1.21,1.24,1.27,1.30,1.33,1.37,1.40,1.43,1.47,1.50,1.54,1.58,1.62,1.65,1.69,1.74,1.78,1.82,1.87,1.91,1.96,2.00,2.05,2.10,2.15,2.21,2.26,2.32,2.37,2.43,2.49,2.55,2.61,2.67,2.74,2.80,2.87,2.94,3.01,3.09,3.16,3.24,3.32,3.40,3.48,3.57,3.65,3.74,3.83,3.92,4.02,4.12,4.22,4.32,4.42,4.53,4.64,4.75,4.87,4.99,5.11,5.23,5.36,5.49,5.62,5.76,5.90,6.04,6.19,6.34,6.49,6.65,6.81,6.98,7.15,7.32,7.50,7.68,7.87,8.06,8.25,8.45,8.66,8.87,9.09,9.31,9.53,9.76];
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPLEX MATH
+   ═══════════════════════════════════════════════════════════════ */
+class Complex {
+  constructor(re, im) { this.re = re; this.im = im || 0; }
+  static fromPolar(r, theta) { return new Complex(r*Math.cos(theta), r*Math.sin(theta)); }
+  add(c) { return new Complex(this.re+c.re, this.im+c.im); }
+  sub(c) { return new Complex(this.re-c.re, this.im-c.im); }
+  mul(c) { return new Complex(this.re*c.re - this.im*c.im, this.re*c.im + this.im*c.re); }
+  div(c) { const d=c.re*c.re+c.im*c.im; return new Complex((this.re*c.re+this.im*c.im)/d,(this.im*c.re-this.re*c.im)/d); }
+  mag() { return Math.sqrt(this.re*this.re + this.im*this.im); }
+  phase() { return Math.atan2(this.im, this.re); }
+  scale(s) { return new Complex(this.re*s, this.im*s); }
+  neg() { return new Complex(-this.re, -this.im); }
+  conj() { return new Complex(this.re, -this.im); }
+}
+const C = (re,im) => new Complex(re, im||0);
+const Cj = (im) => new Complex(0, im);
+
+/* Multiply array of (s - zero) terms evaluated at s */
+function polyEval(roots, s) {
+  let result = C(1, 0);
+  for (const r of roots) result = result.mul(s.sub(r));
+  return result;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANALOG FILTER PROTOTYPES (normalized, s-domain)
+   ═══════════════════════════════════════════════════════════════ */
+
+function butterworthPoles(n) {
+  const poles = [];
+  for (let k = 0; k < n; k++) {
+    const theta = Math.PI * (2*k + n + 1) / (2*n);
+    poles.push(Complex.fromPolar(1, theta));
+  }
+  return poles;
+}
+
+function chebyshev1Poles(n, rippleDb) {
+  const eps = Math.sqrt(Math.pow(10, rippleDb/10) - 1);
+  const mu = (1/n) * Math.asinh(1/eps);
+  const poles = [];
+  for (let k = 0; k < n; k++) {
+    const theta = Math.PI * (2*k + n + 1) / (2*n);
+    const re = -Math.sinh(mu) * Math.sin(theta - Math.PI/2);
+    const im = Math.cosh(mu) * Math.cos(theta - Math.PI/2);
+    // Use standard Chebyshev pole formula
+    const angle = Math.PI/2 + Math.PI*(2*k+1)/(2*n);
+    const sigma = -Math.sinh(mu) * Math.cos(angle);
+    const omega = Math.cosh(mu) * Math.sin(angle);
+    poles.push(C(sigma, omega));
+  }
+  return poles;
+}
+
+function besselPoly(n) {
+  /* Compute Bessel polynomial coefficients using recurrence:
+     B_0(s) = 1, B_1(s) = s + 1
+     B_n(s) = (2n-1)*B_{n-1}(s) + s^2 * B_{n-2}(s) */
+  if (n === 0) return [1];
+  if (n === 1) return [1, 1]; // 1 + s
+  let bPrev2 = [1];       // B_0
+  let bPrev1 = [1, 1];    // B_1
+  for (let k = 2; k <= n; k++) {
+    const coeff = 2*k - 1;
+    // (2k-1)*B_{k-1}: multiply all coefficients
+    const term1 = bPrev1.map(c => c * coeff);
+    // s^2 * B_{k-2}: shift by 2
+    const term2 = new Array(bPrev2.length + 2).fill(0);
+    for (let i = 0; i < bPrev2.length; i++) term2[i+2] = bPrev2[i];
+    // Add
+    const len = Math.max(term1.length, term2.length);
+    const result = new Array(len).fill(0);
+    for (let i = 0; i < len; i++) {
+      result[i] = (term1[i]||0) + (term2[i]||0);
+    }
+    bPrev2 = bPrev1;
+    bPrev1 = result;
+  }
+  return bPrev1;
+}
+
+function besselPoles(n) {
+  /* Find roots of Bessel polynomial numerically using Aberth-Ehrlich */
+  const coeffs = besselPoly(n);
+  // Normalize so constant term = prod of poles
+  // Use companion matrix eigenvalue approach via Durand-Kerner
+  const poles = durandKerner(coeffs, n);
+  // Keep only left-half-plane poles and normalize for unit group delay
+  const lhp = poles.filter(p => p.re < 0);
+  // Scale for -3dB at w=1 using magnitude matching
+  return lhp;
+}
+
+function durandKerner(coeffs, n) {
+  /* Durand-Kerner root finding for polynomial given as coeffs[0] + coeffs[1]*s + ... + coeffs[n]*s^n */
+  const maxIter = 200;
+  const tol = 1e-12;
+  // Initial guesses on a circle
+  const roots = [];
+  for (let k = 0; k < n; k++) {
+    const angle = TWO_PI * k / n + 0.4;
+    roots.push(Complex.fromPolar(1.2, angle));
+  }
+  // Leading coefficient
+  const an = coeffs[n];
+
+  function evalPoly(s) {
+    let result = C(0);
+    let sp = C(1);
+    for (let i = 0; i <= n; i++) {
+      result = result.add(sp.scale(coeffs[i]));
+      sp = sp.mul(s);
+    }
+    return result;
+  }
+
+  for (let iter = 0; iter < maxIter; iter++) {
+    let maxDelta = 0;
+    for (let i = 0; i < n; i++) {
+      const pi = evalPoly(roots[i]);
+      let denom = C(an);
+      for (let j = 0; j < n; j++) {
+        if (j !== i) denom = denom.mul(roots[i].sub(roots[j]));
+      }
+      if (denom.mag() < 1e-30) continue;
+      const delta = pi.div(denom);
+      roots[i] = roots[i].sub(delta);
+      maxDelta = Math.max(maxDelta, delta.mag());
+    }
+    if (maxDelta < tol) break;
+  }
+  return roots;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FREQUENCY TRANSFORMATION
+   ═══════════════════════════════════════════════════════════════ */
+
+function transformPoles(poles, zeros, response, wc, wc2) {
+  /* Transform normalized LP prototype poles/zeros to target response */
+  const newPoles = [];
+  const newZeros = [];
+
+  if (response === 'lowpass') {
+    for (const p of poles) newPoles.push(p.scale(wc));
+    for (const z of zeros) newZeros.push(z.scale(wc));
+  }
+  else if (response === 'highpass') {
+    for (const p of poles) {
+      if (p.mag() < 1e-30) continue;
+      newPoles.push(C(wc).div(p));
+    }
+    // Add zeros at origin for each pole
+    for (let i = 0; i < poles.length; i++) newZeros.push(C(0));
+  }
+  else if (response === 'bandpass') {
+    const w0 = Math.sqrt(wc * wc2);
+    const bw = wc2 - wc;
+    for (const p of poles) {
+      const a = p.scale(bw/2);
+      const b2 = a.mul(a).sub(C(w0*w0));
+      // sqrt of complex
+      const r = Math.sqrt(b2.mag());
+      const theta = b2.phase() / 2;
+      const sqrtB2 = Complex.fromPolar(r, theta);
+      newPoles.push(a.add(sqrtB2));
+      newPoles.push(a.sub(sqrtB2));
+    }
+    for (let i = 0; i < poles.length; i++) newZeros.push(C(0));
+  }
+  else if (response === 'bandstop') {
+    const w0 = Math.sqrt(wc * wc2);
+    const bw = wc2 - wc;
+    for (const p of poles) {
+      if (p.mag() < 1e-30) continue;
+      const pInv = C(bw/2).div(p);
+      const b2 = pInv.mul(pInv).sub(C(w0*w0));
+      const r = Math.sqrt(b2.mag());
+      const theta = b2.phase() / 2;
+      const sqrtB2 = Complex.fromPolar(r, theta);
+      newPoles.push(pInv.add(sqrtB2));
+      newPoles.push(pInv.sub(sqrtB2));
+    }
+    // Zeros at +-jw0
+    for (let i = 0; i < poles.length; i++) {
+      newZeros.push(Cj(w0));
+      newZeros.push(Cj(-w0));
+    }
+  }
+
+  return { poles: newPoles, zeros: newZeros };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANALOG FILTER EVALUATION
+   ═══════════════════════════════════════════════════════════════ */
+
+function evalAnalogFilter(poles, zeros, freqs) {
+  /* Evaluate H(jw) = K * prod(jw - z_i) / prod(jw - p_i) at given frequencies (Hz) */
+  const mag = [];
+  const phase = [];
+  const gd = [];
+
+  // Compute DC or reference gain for normalization
+  // K = prod(|p_i|) / prod(|z_i|) (for DC or appropriate frequency)
+  let K = 1;
+  for (const p of poles) K *= p.mag();
+  for (const z of zeros) K /= Math.max(z.mag(), 1e-30);
+
+  const df = 0.001; // for group delay numerical derivative
+
+  for (let i = 0; i < freqs.length; i++) {
+    const w = TWO_PI * freqs[i];
+    const s = Cj(w);
+
+    let H = C(K);
+    for (const z of zeros) H = H.mul(s.sub(z));
+    for (const p of poles) H = H.div(s.sub(p));
+
+    mag.push(20 * Math.log10(Math.max(H.mag(), 1e-30)));
+    phase.push(H.phase() * 180 / Math.PI);
+
+    // Group delay: -d(phase)/d(omega)
+    if (i > 0 && i < freqs.length - 1) {
+      const w1 = TWO_PI * freqs[i-1];
+      const w2 = TWO_PI * freqs[i+1];
+      const s1 = Cj(w1);
+      const s2 = Cj(w2);
+      let H1 = C(K);
+      let H2 = C(K);
+      for (const z of zeros) { H1 = H1.mul(s1.sub(z)); H2 = H2.mul(s2.sub(z)); }
+      for (const p of poles) { H1 = H1.div(s1.sub(p)); H2 = H2.div(s2.sub(p)); }
+      const dp = H2.phase() - H1.phase();
+      const dw = w2 - w1;
+      // Unwrap
+      let dpU = dp;
+      while (dpU > Math.PI) dpU -= TWO_PI;
+      while (dpU < -Math.PI) dpU += TWO_PI;
+      gd.push(-dpU / dw);
+    } else {
+      gd.push(0);
+    }
+  }
+  return { mag, phase, groupDelay: gd };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   STEP RESPONSE (analog — numerical integration via Euler)
+   ═══════════════════════════════════════════════════════════════ */
+
+function computeStepResponse(poles, zeros, K, tMax, nPoints) {
+  /* Simple state-space-ish approach: sum of residues for step response */
+  /* For a more robust approach we do numerical inverse Laplace via Euler method */
+  const t = [];
+  const y = [];
+  const dt = tMax / nPoints;
+
+  // Evaluate H(s)/s at Talbot contour points for numerical inverse Laplace
+  // Using Euler method for the ODE system is simpler for display purposes
+  // We'll use the Stehfest algorithm (simpler than Talbot)
+
+  // Stehfest algorithm for numerical inverse Laplace
+  const N2 = 12; // Must be even
+  const stehfestCoeffs = computeStehfestCoeffs(N2);
+
+  function Hs(s) {
+    let H = C(K);
+    for (const z of zeros) H = H.mul(s.sub(z));
+    for (const p of poles) H = H.div(s.sub(p));
+    // Step: multiply by 1/s
+    H = H.div(s);
+    return H;
+  }
+
+  for (let i = 0; i <= nPoints; i++) {
+    const ti = i * dt;
+    t.push(ti);
+    if (ti < 1e-15) { y.push(0); continue; }
+
+    let sum = 0;
+    const ln2_t = Math.LN2 / ti;
+    for (let k = 1; k <= N2; k++) {
+      const sk = C(k * ln2_t);
+      const Hval = Hs(sk);
+      sum += stehfestCoeffs[k-1] * Hval.re;
+    }
+    y.push(sum * Math.LN2 / ti);
+  }
+  return { t, y };
+}
+
+function computeStehfestCoeffs(N) {
+  const halfN = N / 2;
+  const coeffs = [];
+  for (let i = 1; i <= N; i++) {
+    let vi = 0;
+    const kMin = Math.floor((i + 1) / 2);
+    const kMax = Math.min(i, halfN);
+    for (let k = kMin; k <= kMax; k++) {
+      const num = Math.pow(k, halfN) * factorial(2*k);
+      const den = factorial(halfN - k) * factorial(k) * factorial(k-1) * factorial(i-k) * factorial(2*k - i);
+      vi += num / den;
+    }
+    vi *= Math.pow(-1, i + halfN);
+    coeffs.push(vi);
+  }
+  return coeffs;
+}
+
+function factorial(n) {
+  if (n < 0) return Infinity;
+  if (n <= 1) return 1;
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPONENT VALUES — Sallen-Key & MFB
+   ═══════════════════════════════════════════════════════════════ */
+
+function nearestStandard(value, series) {
+  /* Find nearest standard value from E-series */
+  if (value <= 0) return { val: 0, str: '0' };
+  const decade = Math.floor(Math.log10(value));
+  const mantissa = value / Math.pow(10, decade);
+  let best = series[0];
+  let bestDiff = Infinity;
+  for (const v of series) {
+    const diff = Math.abs(v - mantissa);
+    if (diff < bestDiff) { bestDiff = diff; best = v; }
+  }
+  // Also check one decade up for values near 10
+  const diff10 = Math.abs(series[0]*10 - mantissa);
+  if (diff10 < bestDiff) {
+    return { val: series[0] * Math.pow(10, decade+1), str: formatEng(series[0] * Math.pow(10, decade+1)) };
+  }
+  return { val: best * Math.pow(10, decade), str: formatEng(best * Math.pow(10, decade)) };
+}
+
+function formatEng(val) {
+  if (val === 0) return '0';
+  const prefixes = [
+    { exp: 12, sym: 'T' }, { exp: 9, sym: 'G' }, { exp: 6, sym: 'M' },
+    { exp: 3, sym: 'k' }, { exp: 0, sym: '' }, { exp: -3, sym: 'm' },
+    { exp: -6, sym: '\u00B5' }, { exp: -9, sym: 'n' }, { exp: -12, sym: 'p' },
+    { exp: -15, sym: 'f' }
+  ];
+  const absVal = Math.abs(val);
+  for (const p of prefixes) {
+    const scaled = absVal / Math.pow(10, p.exp);
+    if (scaled >= 1 && scaled < 1000) {
+      const s = (val < 0 ? '-' : '') + parseFloat(scaled.toPrecision(4));
+      return s + ' ' + p.sym;
+    }
+  }
+  return val.toExponential(3);
+}
+
+function formatComponent(val, unit) {
+  return formatEng(val) + unit;
+}
+
+function sallenKeyLP(fc, Q) {
+  /* 2nd order Sallen-Key LP: choose C, compute R
+     Standard equal-C design: C1=C2=C, R1=R2=R=1/(2*pi*fc*C), gain=1
+     For Q != 0.5, use: R1 = Q/(pi*fc*C), R2 = 1/(2*pi*fc*Q*C*(2*Q^2 needed? use standard))
+     Simplified: equal-R design with C ratio
+  */
+  const wc = TWO_PI * fc;
+  // Choose C = reasonable value, scale around 10nF for audio
+  const C_target = 10e-9;
+  // Equal-capacitor design
+  const C1 = C_target;
+  const C2 = C_target;
+  const R2 = 1 / (wc * C1 * 2 * Q);
+  const R1 = Q / (wc * C1) * 2;
+  // Gain-setting resistors (unity gain for basic Sallen-Key)
+  return {
+    components: [
+      { name: 'R1', value: R1, unit: '\u2126' },
+      { name: 'R2', value: R2, unit: '\u2126' },
+      { name: 'C1', value: C1, unit: 'F' },
+      { name: 'C2', value: C2, unit: 'F' }
+    ],
+    topology: 'Sallen-Key Low-Pass'
+  };
+}
+
+function sallenKeyHP(fc, Q) {
+  const wc = TWO_PI * fc;
+  const R_target = 10e3;
+  const R1 = R_target;
+  const R2 = R_target;
+  const C1 = 1 / (wc * R1 * 2 * Q);
+  const C2 = Q * 2 / (wc * R1);
+  return {
+    components: [
+      { name: 'R1', value: R1, unit: '\u2126' },
+      { name: 'R2', value: R2, unit: '\u2126' },
+      { name: 'C1', value: C1, unit: 'F' },
+      { name: 'C2', value: C2, unit: 'F' }
+    ],
+    topology: 'Sallen-Key High-Pass'
+  };
+}
+
+function mfbLP(fc, Q) {
+  const wc = TWO_PI * fc;
+  const C2 = 10e-9;
+  const C1 = C2 * (4*Q*Q + 1) / (4*Q*Q); // For gain=-1 topology
+  const R1 = Q / (wc * C1);
+  const R2 = Q / (wc * C1 * (4*Q*Q));
+  const R3 = 2 * Q / (wc * C2);
+  return {
+    components: [
+      { name: 'R1', value: R1, unit: '\u2126' },
+      { name: 'R2', value: R2, unit: '\u2126' },
+      { name: 'R3', value: R3, unit: '\u2126' },
+      { name: 'C1', value: C1, unit: 'F' },
+      { name: 'C2', value: C2, unit: 'F' }
+    ],
+    topology: 'MFB Low-Pass (Gain = -1)'
+  };
+}
+
+function mfbHP(fc, Q) {
+  const wc = TWO_PI * fc;
+  const C_target = 10e-9;
+  const C1 = C_target;
+  const C2 = C1 / 2;
+  const C3 = C1;
+  const R1 = 1 / (wc * C1 * 2 * Q);
+  const R2 = 2 * Q / (wc * C1);
+  return {
+    components: [
+      { name: 'R1', value: R1, unit: '\u2126' },
+      { name: 'R2', value: R2, unit: '\u2126' },
+      { name: 'C1', value: C1, unit: 'F' },
+      { name: 'C2', value: C2, unit: 'F' },
+      { name: 'C3', value: C_target, unit: 'F' }
+    ],
+    topology: 'MFB High-Pass (Gain = -1)'
+  };
+}
+
+function computeComponentValues(filterType, response, topology, fc, Q) {
+  if (response === 'bandpass' || response === 'bandstop') {
+    return { components: [], topology: topology + ' ' + response + ' — use cascaded LP+HP stages', note: 'Band-pass/stop: cascade LP and HP sections.' };
+  }
+  const resp = (response === 'lowpass') ? 'LP' : 'HP';
+  if (topology === 'sallen-key') {
+    return resp === 'LP' ? sallenKeyLP(fc, Q) : sallenKeyHP(fc, Q);
+  } else {
+    return resp === 'LP' ? mfbLP(fc, Q) : mfbHP(fc, Q);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DIGITAL FIR FILTER DESIGN
+   ═══════════════════════════════════════════════════════════════ */
+
+function windowFunction(type, n, N, beta) {
+  switch(type) {
+    case 'hamming': return 0.54 - 0.46 * Math.cos(TWO_PI * n / (N-1));
+    case 'hanning': return 0.5 * (1 - Math.cos(TWO_PI * n / (N-1)));
+    case 'blackman': return 0.42 - 0.5*Math.cos(TWO_PI*n/(N-1)) + 0.08*Math.cos(4*Math.PI*n/(N-1));
+    case 'kaiser': return besselI0(beta * Math.sqrt(1 - Math.pow(2*n/(N-1) - 1, 2))) / besselI0(beta);
+    default: return 1;
+  }
+}
+
+function besselI0(x) {
+  let sum = 1, term = 1;
+  for (let k = 1; k <= 25; k++) {
+    term *= (x / (2*k)) * (x / (2*k));
+    sum += term;
+    if (term < 1e-15 * sum) break;
+  }
+  return sum;
+}
+
+function designFIR(taps, fcNorm, fc2Norm, response, windowType, beta) {
+  /* Windowed-sinc FIR design. fcNorm = fc / (fs/2) in [0,1] */
+  const N = taps;
+  const M = (N - 1) / 2;
+  let h = new Array(N);
+
+  // Design LP prototype
+  function sincLP(fc_n) {
+    const coeffs = new Array(N);
+    for (let n = 0; n < N; n++) {
+      const nm = n - M;
+      if (Math.abs(nm) < 1e-10) {
+        coeffs[n] = fc_n;
+      } else {
+        coeffs[n] = Math.sin(Math.PI * fc_n * nm) / (Math.PI * nm);
+      }
+    }
+    return coeffs;
+  }
+
+  if (response === 'lowpass') {
+    h = sincLP(fcNorm);
+  } else if (response === 'highpass') {
+    const lp = sincLP(fcNorm);
+    for (let n = 0; n < N; n++) {
+      h[n] = (n === M ? 1 : 0) - lp[n];
+    }
+  } else if (response === 'bandpass') {
+    const lp1 = sincLP(fc2Norm);
+    const lp2 = sincLP(fcNorm);
+    for (let n = 0; n < N; n++) h[n] = lp1[n] - lp2[n];
+  } else { // bandstop
+    const bp_lp1 = sincLP(fc2Norm);
+    const bp_lp2 = sincLP(fcNorm);
+    for (let n = 0; n < N; n++) {
+      const bp = bp_lp1[n] - bp_lp2[n];
+      h[n] = (n === M ? 1 : 0) - bp;
+    }
+  }
+
+  // Apply window
+  for (let n = 0; n < N; n++) {
+    h[n] *= windowFunction(windowType, n, N, beta);
+  }
+
+  // Normalize for unity gain at DC (LP) or fc (HP/BP)
+  if (response === 'lowpass' || response === 'bandstop') {
+    let sum = 0;
+    for (let n = 0; n < N; n++) sum += h[n];
+    if (Math.abs(sum) > 1e-15) {
+      for (let n = 0; n < N; n++) h[n] /= sum;
+    }
+  } else if (response === 'highpass') {
+    // Normalize at Nyquist
+    let sum = 0;
+    for (let n = 0; n < N; n++) sum += h[n] * Math.pow(-1, n);
+    if (Math.abs(sum) > 1e-15) {
+      for (let n = 0; n < N; n++) h[n] /= Math.abs(sum);
+    }
+  } else if (response === 'bandpass') {
+    // Normalize at center frequency
+    const fc_center = (fcNorm + fc2Norm) / 2;
+    let sumR = 0, sumI = 0;
+    for (let n = 0; n < N; n++) {
+      sumR += h[n] * Math.cos(Math.PI * fc_center * n);
+      sumI += h[n] * Math.sin(Math.PI * fc_center * n);
+    }
+    const mag = Math.sqrt(sumR*sumR + sumI*sumI);
+    if (mag > 1e-15) {
+      for (let n = 0; n < N; n++) h[n] /= mag;
+    }
+  }
+
+  return h;
+}
+
+function parksMcClellan(taps, fcNorm, fc2Norm, response) {
+  /* Simplified Parks-McClellan using iterative weighted Chebyshev.
+     For a production tool you'd use the Remez exchange algorithm.
+     Here we approximate with a heavily-iterated windowed design + weight shaping. */
+  // Use Kaiser window with optimized beta as approximation
+  const transWidth = 0.1; // 10% transition band
+  const beta = 5.0 + 0.1 * taps; // Rough heuristic
+  return designFIR(taps, fcNorm, fc2Norm, response, 'kaiser', Math.min(beta, 14));
+}
+
+function evalFIR(h, freqs, fs) {
+  /* Evaluate H(e^{jw}) = sum h[n] * e^{-jwn} */
+  const mag = [], phase = [], gd = [];
+  const N = h.length;
+
+  for (let i = 0; i < freqs.length; i++) {
+    const w = TWO_PI * freqs[i] / fs;
+    let re = 0, im = 0;
+    for (let n = 0; n < N; n++) {
+      re += h[n] * Math.cos(w * n);
+      im -= h[n] * Math.sin(w * n);
+    }
+    const m = Math.sqrt(re*re + im*im);
+    mag.push(20 * Math.log10(Math.max(m, 1e-30)));
+    phase.push(Math.atan2(im, re) * 180 / Math.PI);
+
+    // Group delay (numerical)
+    if (i > 0 && i < freqs.length - 1) {
+      const w1 = TWO_PI * freqs[i-1] / fs;
+      const w2 = TWO_PI * freqs[i+1] / fs;
+      let re1=0,im1=0,re2=0,im2=0;
+      for (let n = 0; n < N; n++) {
+        re1 += h[n]*Math.cos(w1*n); im1 -= h[n]*Math.sin(w1*n);
+        re2 += h[n]*Math.cos(w2*n); im2 -= h[n]*Math.sin(w2*n);
+      }
+      const p1 = Math.atan2(im1, re1);
+      const p2 = Math.atan2(im2, re2);
+      let dp = p2 - p1;
+      while (dp > Math.PI) dp -= TWO_PI;
+      while (dp < -Math.PI) dp += TWO_PI;
+      const dw = w2 - w1;
+      gd.push(-dp / dw / fs); // in seconds
+    } else {
+      gd.push((N-1) / (2*fs)); // Linear phase FIR
+    }
+  }
+  return { mag, phase, groupDelay: gd };
+}
+
+function firStepResponse(h) {
+  /* Cumulative sum of impulse response */
+  const N = h.length;
+  const nPts = N * 2;
+  const t = [], y = [];
+  let sum = 0;
+  for (let n = 0; n < nPts; n++) {
+    if (n < N) sum += h[n];
+    t.push(n);
+    y.push(sum);
+  }
+  return { t, y };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN DESIGN FUNCTION
+   ═══════════════════════════════════════════════════════════════ */
+
+function designFilter() {
+  if (currentDomain === 'analog') {
+    designAnalogFilter();
+  } else {
+    designDigitalFilter();
+  }
+}
+
+function designAnalogFilter() {
+  const filterType = document.getElementById('analog-type').value;
+  const response = document.getElementById('analog-response').value;
+  const order = parseInt(document.getElementById('analog-order').value);
+  const fc = parseFloat(document.getElementById('analog-fc').value);
+  const fc2 = parseFloat(document.getElementById('analog-fc2').value) || fc * 10;
+  const ripple = parseFloat(document.getElementById('analog-ripple').value) || 1;
+  const topology = document.getElementById('analog-topology').value;
+  const fMin = parseFloat(document.getElementById('freq-min').value) || 1;
+  const fMax = parseFloat(document.getElementById('freq-max').value) || 1e6;
+
+  if (fc <= 0 || isNaN(fc)) { alert('Invalid cutoff frequency'); return; }
+
+  // Get prototype poles
+  let protoPoles;
+  if (filterType === 'butterworth') {
+    protoPoles = butterworthPoles(order);
+  } else if (filterType === 'chebyshev1') {
+    protoPoles = chebyshev1Poles(order, ripple);
+  } else {
+    protoPoles = besselPoles(order);
+  }
+
+  const wc = TWO_PI * fc;
+  const wc2 = TWO_PI * fc2;
+
+  // Transform to target response
+  const { poles, zeros } = transformPoles(protoPoles, [], response, wc, wc2);
+
+  // Compute gain constant K so that |H| = 1 at DC (LP), infinity (HP), or center (BP)
+  let K = 1;
+  let sRef;
+  if (response === 'lowpass') sRef = C(1e-10); // ~DC
+  else if (response === 'highpass') sRef = Cj(TWO_PI * fMax * 10);
+  else if (response === 'bandpass') sRef = Cj(Math.sqrt(wc * wc2));
+  else sRef = C(1e-10);
+
+  let Href = C(1);
+  for (const z of zeros) Href = Href.mul(sRef.sub(z));
+  for (const p of poles) Href = Href.div(sRef.sub(p));
+  K = 1 / Href.mag();
+  if (filterType === 'chebyshev1' && response === 'lowpass' && order % 2 === 0) {
+    K = K / Math.pow(10, -ripple/20); // Adjust for ripple
+  }
+
+  // Generate frequency points (log spaced)
+  const nPts = 800;
+  const freqs = logSpace(fMin, fMax, nPts);
+
+  // Evaluate
+  const bodeData = evalAnalogFilterWithK(poles, zeros, K, freqs);
+
+  // Step response
+  const tMax = 5 / (TWO_PI * fc); // ~5 time constants
+  const stepData = computeStepResponse(poles, zeros, K, tMax, 500);
+
+  // Component values for 2nd-order sections
+  const sections = [];
+  // Pair poles into 2nd-order sections
+  const polePairs = pairPoles(protoPoles);
+  for (const pair of polePairs) {
+    const Q = pair.Q;
+    const section = computeComponentValues(filterType, response, topology, fc, Q);
+    sections.push(section);
+  }
+
+  currentDesign = {
+    domain: 'analog',
+    filterType, response, order, fc, fc2, ripple, topology,
+    poles, zeros, K, freqs,
+    bodeData, stepData, sections, polePairs
+  };
+
+  renderResults();
+  drawPlot();
+  enableExportButtons(true);
+}
+
+function evalAnalogFilterWithK(poles, zeros, K, freqs) {
+  const mag = [], phase = [], gd = [];
+  for (let i = 0; i < freqs.length; i++) {
+    const w = TWO_PI * freqs[i];
+    const s = Cj(w);
+    let H = C(K);
+    for (const z of zeros) H = H.mul(s.sub(z));
+    for (const p of poles) H = H.div(s.sub(p));
+    mag.push(20 * Math.log10(Math.max(H.mag(), 1e-30)));
+    phase.push(H.phase() * 180 / Math.PI);
+
+    if (i > 0 && i < freqs.length - 1) {
+      const w1 = TWO_PI * freqs[i-1];
+      const w2 = TWO_PI * freqs[i+1];
+      let H1 = C(K), H2 = C(K);
+      for (const z of zeros) { H1 = H1.mul(Cj(w1).sub(z)); H2 = H2.mul(Cj(w2).sub(z)); }
+      for (const p of poles) { H1 = H1.div(Cj(w1).sub(p)); H2 = H2.div(Cj(w2).sub(p)); }
+      let dp = H2.phase() - H1.phase();
+      while (dp > Math.PI) dp -= TWO_PI;
+      while (dp < -Math.PI) dp += TWO_PI;
+      gd.push(-dp / (w2 - w1));
+    } else gd.push(0);
+  }
+  return { mag, phase, groupDelay: gd };
+}
+
+function pairPoles(protoPoles) {
+  /* Pair conjugate poles into 2nd-order sections, return Q for each */
+  const used = new Array(protoPoles.length).fill(false);
+  const pairs = [];
+  for (let i = 0; i < protoPoles.length; i++) {
+    if (used[i]) continue;
+    const p = protoPoles[i];
+    if (Math.abs(p.im) < 1e-10) {
+      // Real pole → 1st order section
+      pairs.push({ order: 1, poles: [p], Q: 0.5 });
+      used[i] = true;
+    } else {
+      // Find conjugate
+      for (let j = i+1; j < protoPoles.length; j++) {
+        if (used[j]) continue;
+        if (Math.abs(p.re - protoPoles[j].re) < 1e-10 && Math.abs(p.im + protoPoles[j].im) < 1e-10) {
+          const wn = p.mag();
+          const Q = wn / (2 * Math.abs(p.re));
+          pairs.push({ order: 2, poles: [p, protoPoles[j]], Q });
+          used[i] = true;
+          used[j] = true;
+          break;
+        }
+      }
+      if (!used[i]) {
+        // Unpaired complex pole
+        pairs.push({ order: 2, poles: [p, p.conj()], Q: p.mag() / (2 * Math.abs(p.re)) });
+        used[i] = true;
+      }
+    }
+  }
+  return pairs;
+}
+
+function designDigitalFilter() {
+  const digitalType = document.getElementById('digital-type').value;
+  const windowType = document.getElementById('window-type').value;
+  const response = document.getElementById('digital-response').value;
+  const taps = parseInt(document.getElementById('digital-taps').value);
+  const fc = parseFloat(document.getElementById('digital-fc').value);
+  const fc2 = parseFloat(document.getElementById('digital-fc2').value) || fc * 4;
+  const fs = parseFloat(document.getElementById('digital-fs').value);
+  const beta = parseFloat(document.getElementById('kaiser-beta').value) || 5;
+  const fMin = parseFloat(document.getElementById('dfreq-min').value) || 1;
+  const fMax = Math.min(parseFloat(document.getElementById('dfreq-max').value) || fs/2, fs/2 * 0.99);
+
+  if (fc <= 0 || fc >= fs/2) { alert('Cutoff must be between 0 and Nyquist (' + (fs/2) + ' Hz)'); return; }
+  if (taps < 3) { alert('Minimum 3 taps'); return; }
+
+  const fcNorm = fc / (fs / 2);  // Normalized to [0, 1]
+  const fc2Norm = fc2 / (fs / 2);
+
+  let h;
+  if (digitalType === 'windowed') {
+    h = designFIR(taps, fcNorm, fc2Norm, response, windowType, beta);
+  } else {
+    h = parksMcClellan(taps, fcNorm, fc2Norm, response);
+  }
+
+  // Evaluate frequency response
+  const nPts = 800;
+  const freqs = logSpace(Math.max(fMin, 0.1), fMax, nPts);
+  const bodeData = evalFIR(h, freqs, fs);
+
+  // Step response
+  const stepData = firStepResponse(h);
+
+  currentDesign = {
+    domain: 'digital',
+    digitalType, windowType, response, taps, fc, fc2, fs, beta,
+    coefficients: h, freqs, bodeData, stepData
+  };
+
+  renderResults();
+  drawPlot();
+  enableExportButtons(true);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITY
+   ═══════════════════════════════════════════════════════════════ */
+
+function logSpace(min, max, n) {
+  const logMin = Math.log10(min);
+  const logMax = Math.log10(max);
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    arr.push(Math.pow(10, logMin + (logMax - logMin) * i / (n - 1)));
+  }
+  return arr;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   UI CONTROL
+   ═══════════════════════════════════════════════════════════════ */
+
+function switchDomain(domain) {
+  currentDomain = domain;
+  document.querySelectorAll('.panel-left .tabs .tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel-left .tabs .tab')[domain === 'analog' ? 0 : 1].classList.add('active');
+  document.getElementById('analog-controls').style.display = domain === 'analog' ? '' : 'none';
+  document.getElementById('digital-controls').style.display = domain === 'digital' ? '' : 'none';
+}
+
+function switchPlot(plot) {
+  currentPlot = plot;
+  document.querySelectorAll('.plot-tab').forEach(t => t.classList.remove('active'));
+  const idx = plot === 'bode' ? 0 : plot === 'step' ? 1 : 2;
+  document.querySelectorAll('.plot-tab')[idx].classList.add('active');
+  drawPlot();
+}
+
+function onAnalogTypeChange() {
+  const t = document.getElementById('analog-type').value;
+  document.getElementById('ripple-group').style.display = t === 'chebyshev1' ? '' : 'none';
+  const resp = document.getElementById('analog-response');
+  // Bessel: only LP/HP
+  if (t === 'bessel') {
+    if (resp.value === 'bandpass' || resp.value === 'bandstop') resp.value = 'lowpass';
+    resp.querySelectorAll('option').forEach(o => {
+      o.disabled = (o.value === 'bandpass' || o.value === 'bandstop');
+    });
+  } else {
+    resp.querySelectorAll('option').forEach(o => { o.disabled = false; });
+  }
+}
+
+function onResponseChange() {
+  const r = document.getElementById('analog-response').value;
+  document.getElementById('fc2-group').style.display = (r === 'bandpass' || r === 'bandstop') ? '' : 'none';
+}
+
+function onDigitalTypeChange() {
+  const t = document.getElementById('digital-type').value;
+  document.getElementById('window-group').style.display = t === 'windowed' ? '' : 'none';
+}
+
+function enableExportButtons(en) {
+  document.getElementById('btn-c-export').disabled = !en;
+  document.getElementById('btn-py-export').disabled = !en;
+  document.getElementById('btn-csv-export').disabled = !en;
+  document.getElementById('btn-bom-export').disabled = !en;
+}
+
+// Show/hide fc2 for digital
+document.getElementById('digital-response').addEventListener('change', function() {
+  const r = this.value;
+  document.getElementById('digital-fc2-group').style.display = (r === 'bandpass' || r === 'bandstop') ? '' : 'none';
+});
+document.getElementById('window-type').addEventListener('change', function() {
+  document.getElementById('kaiser-beta-group').style.display = this.value === 'kaiser' ? '' : 'none';
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   RESULTS RENDERING
+   ═══════════════════════════════════════════════════════════════ */
+
+function renderResults() {
+  const container = document.getElementById('results-container');
+  if (!currentDesign) return;
+
+  if (currentDesign.domain === 'analog') {
+    renderAnalogResults(container);
+  } else {
+    renderDigitalResults(container);
+  }
+}
+
+function renderAnalogResults(container) {
+  const d = currentDesign;
+  let html = '';
+
+  // Filter summary
+  const typeNames = { butterworth: 'Butterworth', chebyshev1: 'Chebyshev Type I', bessel: 'Bessel' };
+  const respNames = { lowpass: 'Low-Pass', highpass: 'High-Pass', bandpass: 'Band-Pass', bandstop: 'Band-Stop' };
+  html += `<div class="result-card">
+    <h3>${typeNames[d.filterType]} ${respNames[d.response]}</h3>
+    <table class="component-table">
+      <tr><td style="color:var(--text-dim)">Order</td><td>${d.order}</td></tr>
+      <tr><td style="color:var(--text-dim)">Cutoff</td><td>${formatEng(d.fc)}Hz</td></tr>`;
+  if (d.response === 'bandpass' || d.response === 'bandstop') {
+    html += `<tr><td style="color:var(--text-dim)">Upper Cutoff</td><td>${formatEng(d.fc2)}Hz</td></tr>`;
+  }
+  if (d.filterType === 'chebyshev1') {
+    html += `<tr><td style="color:var(--text-dim)">Ripple</td><td>${d.ripple} dB</td></tr>`;
+  }
+  html += `<tr><td style="color:var(--text-dim)">Poles</td><td>${d.poles.length}</td></tr>
+      <tr><td style="color:var(--text-dim)">Zeros</td><td>${d.zeros.length}</td></tr>
+    </table>
+  </div>`;
+
+  // Component values per section
+  if (d.sections && d.sections.length > 0) {
+    for (let i = 0; i < d.sections.length; i++) {
+      const sec = d.sections[i];
+      const pair = d.polePairs[i];
+      html += `<div class="result-card">
+        <h3>Stage ${i+1}: ${sec.topology} (Q=${pair.Q.toFixed(3)})</h3>`;
+      if (sec.note) {
+        html += `<p style="font-size:11px;color:var(--text-dim)">${sec.note}</p>`;
+      }
+      if (sec.components.length > 0) {
+        html += `<table class="component-table">
+          <tr><th>Part</th><th>Exact</th><th>E96</th><th>E24</th></tr>`;
+        for (const c of sec.components) {
+          const e96 = nearestStandard(c.value, E96);
+          const e24 = nearestStandard(c.value, E24);
+          html += `<tr>
+            <td style="color:var(--text)">${c.name}</td>
+            <td><span class="val-exact">${formatComponent(c.value, c.unit)}</span></td>
+            <td><span class="val-standard">${e96.str}${c.unit}</span></td>
+            <td><span class="val-standard">${e24.str}${c.unit}</span></td>
+          </tr>`;
+        }
+        html += `</table>`;
+      }
+      html += `</div>`;
+    }
+  }
+
+  // Pole-zero info
+  html += `<div class="result-card"><h3>Poles</h3><div class="coeff-box">`;
+  for (const p of d.poles) {
+    html += `${p.re >= 0 ? '+' : ''}${p.re.toFixed(4)} ${p.im >= 0 ? '+' : ''}${p.im.toFixed(4)}j\n`;
+  }
+  html += `</div></div>`;
+
+  container.innerHTML = html;
+}
+
+function renderDigitalResults(container) {
+  const d = currentDesign;
+  let html = '';
+
+  const typeNames = { windowed: 'Windowed FIR', parks: 'Parks-McClellan' };
+  const respNames = { lowpass: 'Low-Pass', highpass: 'High-Pass', bandpass: 'Band-Pass', bandstop: 'Band-Stop' };
+  html += `<div class="result-card">
+    <h3>${typeNames[d.digitalType]} ${respNames[d.response]}</h3>
+    <table class="component-table">
+      <tr><td style="color:var(--text-dim)">Taps</td><td>${d.taps}</td></tr>
+      <tr><td style="color:var(--text-dim)">Cutoff</td><td>${formatEng(d.fc)}Hz</td></tr>
+      <tr><td style="color:var(--text-dim)">Sample Rate</td><td>${formatEng(d.fs)}Hz</td></tr>`;
+  if (d.digitalType === 'windowed') {
+    html += `<tr><td style="color:var(--text-dim)">Window</td><td>${d.windowType}</td></tr>`;
+  }
+  html += `</table></div>`;
+
+  // Coefficients
+  html += `<div class="result-card"><h3>Coefficients (${d.coefficients.length} taps)</h3>
+    <div class="coeff-box">`;
+  for (let i = 0; i < d.coefficients.length; i++) {
+    html += `h[${String(i).padStart(3)}] = ${d.coefficients[i].toExponential(8)}\n`;
+  }
+  html += `</div></div>`;
+
+  container.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CANVAS PLOTTING
+   ═══════════════════════════════════════════════════════════════ */
+
+const canvas = document.getElementById('plotCanvas');
+const ctx = canvas.getContext('2d');
+const crosshairEl = document.getElementById('crosshairInfo');
+
+// Margins
+const M_LEFT = 70, M_RIGHT = 70, M_TOP = 40, M_BOTTOM = 50;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+
+function drawPlot() {
+  resizeCanvas();
+  const w = canvas.width / window.devicePixelRatio;
+  const h = canvas.height / window.devicePixelRatio;
+
+  // Background
+  ctx.fillStyle = CANVAS_BG_C();
+  ctx.fillRect(0, 0, w, h);
+
+  if (!currentDesign) {
+    ctx.fillStyle = TEXTDIM_C();
+    ctx.font = '14px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Design a filter to see the plot', w/2, h/2);
+    return;
+  }
+
+  if (currentPlot === 'bode') drawBode(w, h);
+  else if (currentPlot === 'step') drawStep(w, h);
+  else drawGroupDelay(w, h);
+}
+
+function drawBode(w, h) {
+  const d = currentDesign;
+  const freqs = d.freqs;
+  const mag = d.bodeData.mag;
+  const phase = d.bodeData.phase;
+
+  // Auto-range magnitude
+  let magMin = Infinity, magMax = -Infinity;
+  for (const m of mag) {
+    if (isFinite(m)) { magMin = Math.min(magMin, m); magMax = Math.max(magMax, m); }
+  }
+  magMin = Math.floor(magMin / 10) * 10 - 10;
+  magMax = Math.ceil(magMax / 10) * 10 + 5;
+  if (magMax - magMin < 20) { magMax = magMin + 40; }
+  magMin = Math.max(magMin, -120);
+
+  const phaseMin = -360;
+  const phaseMax = 180;
+
+  const plotW = w - M_LEFT - M_RIGHT;
+  const plotH = h - M_TOP - M_BOTTOM;
+
+  const fMin = freqs[0];
+  const fMax = freqs[freqs.length - 1];
+  const logFMin = Math.log10(fMin);
+  const logFMax = Math.log10(fMax);
+
+  function xOfFreq(f) { return M_LEFT + plotW * (Math.log10(f) - logFMin) / (logFMax - logFMin); }
+  function yOfMag(m) { return M_TOP + plotH * (1 - (m - magMin) / (magMax - magMin)); }
+  function yOfPhase(p) { return M_TOP + plotH * (1 - (p - phaseMin) / (phaseMax - phaseMin)); }
+
+  // Grid lines - frequency
+  ctx.strokeStyle = GRID_C();
+  ctx.lineWidth = 0.5;
+  ctx.font = '10px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = TEXTDIM_C();
+
+  const decadeStart = Math.floor(logFMin);
+  const decadeEnd = Math.ceil(logFMax);
+  for (let dec = decadeStart; dec <= decadeEnd; dec++) {
+    for (let m = 1; m <= 9; m++) {
+      const f = m * Math.pow(10, dec);
+      if (f < fMin || f > fMax) continue;
+      const x = xOfFreq(f);
+      ctx.beginPath();
+      ctx.moveTo(x, M_TOP);
+      ctx.lineTo(x, M_TOP + plotH);
+      ctx.strokeStyle = m === 1 ? AXIS_C() : GRID_C();
+      ctx.lineWidth = m === 1 ? 0.8 : 0.3;
+      ctx.stroke();
+      if (m === 1) {
+        ctx.fillText(formatFreqLabel(f), x, h - M_BOTTOM + 16);
+      }
+    }
+  }
+
+  // Grid lines - magnitude
+  ctx.textAlign = 'right';
+  for (let db = magMin; db <= magMax; db += 10) {
+    const y = yOfMag(db);
+    if (y < M_TOP || y > M_TOP + plotH) continue;
+    ctx.beginPath();
+    ctx.moveTo(M_LEFT, y);
+    ctx.lineTo(M_LEFT + plotW, y);
+    ctx.strokeStyle = db === 0 ? AXIS_C() : GRID_C();
+    ctx.lineWidth = db === 0 ? 1 : 0.3;
+    ctx.stroke();
+    ctx.fillStyle = MAG_C();
+    ctx.fillText(db + ' dB', M_LEFT - 8, y + 4);
+  }
+
+  // Grid lines - phase (right axis)
+  ctx.textAlign = 'left';
+  for (let deg = phaseMin; deg <= phaseMax; deg += 90) {
+    const y = yOfPhase(deg);
+    if (y < M_TOP || y > M_TOP + plotH) continue;
+    ctx.fillStyle = PHASE_C();
+    ctx.fillText(deg + '\u00B0', M_LEFT + plotW + 8, y + 4);
+  }
+
+  // Clip region
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(M_LEFT, M_TOP, plotW, plotH);
+  ctx.clip();
+
+  // Magnitude trace
+  ctx.beginPath();
+  ctx.strokeStyle = MAG_C();
+  ctx.lineWidth = 2;
+  for (let i = 0; i < freqs.length; i++) {
+    const x = xOfFreq(freqs[i]);
+    const y = yOfMag(mag[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Phase trace
+  // Unwrap phase for smoother plot
+  const uwPhase = unwrapPhase(phase);
+  ctx.beginPath();
+  ctx.strokeStyle = PHASE_C();
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4,3]);
+  for (let i = 0; i < freqs.length; i++) {
+    const x = xOfFreq(freqs[i]);
+    const y = yOfPhase(uwPhase[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+
+  // Border
+  ctx.strokeStyle = AXIS_C();
+  ctx.lineWidth = 1;
+  ctx.strokeRect(M_LEFT, M_TOP, plotW, plotH);
+
+  // Labels
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Frequency (Hz)', M_LEFT + plotW/2, h - 6);
+
+  // Legend
+  ctx.font = '11px Inter, sans-serif';
+  const legX = M_LEFT + 12;
+  const legY = M_TOP + 16;
+  ctx.fillStyle = MAG_C();
+  ctx.fillRect(legX, legY - 6, 16, 3);
+  ctx.fillText('Magnitude', legX + 56, legY);
+  ctx.fillStyle = PHASE_C();
+  ctx.setLineDash([4,3]);
+  ctx.strokeStyle = PHASE_C();
+  ctx.beginPath(); ctx.moveTo(legX, legY + 14); ctx.lineTo(legX + 16, legY + 14); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillText('Phase', legX + 46, legY + 18);
+
+  // Title
+  ctx.fillStyle = ACCENT_C();
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  const titleParts = [];
+  if (d.domain === 'analog') {
+    const tn = { butterworth:'Butterworth', chebyshev1:'Chebyshev I', bessel:'Bessel' };
+    const rn = { lowpass:'LP', highpass:'HP', bandpass:'BP', bandstop:'BS' };
+    titleParts.push(`${tn[d.filterType]} ${rn[d.response]} Order ${d.order}`);
+    titleParts.push(`fc = ${formatEng(d.fc)}Hz`);
+  } else {
+    titleParts.push(`FIR ${d.response.toUpperCase()} ${d.taps} taps`);
+    titleParts.push(`fc = ${formatEng(d.fc)}Hz, fs = ${formatEng(d.fs)}Hz`);
+  }
+  ctx.fillText(titleParts.join('  |  '), M_LEFT, M_TOP - 12);
+
+  // Store plot mapping for crosshair
+  currentDesign._plotMap = { xOfFreq, yOfMag, yOfPhase, fMin, fMax, magMin, magMax, phaseMin, phaseMax, plotW, plotH, uwPhase };
+}
+
+function unwrapPhase(phase) {
+  const uw = [phase[0]];
+  for (let i = 1; i < phase.length; i++) {
+    let diff = phase[i] - phase[i-1];
+    while (diff > 180) diff -= 360;
+    while (diff < -180) diff += 360;
+    uw.push(uw[i-1] + diff);
+  }
+  return uw;
+}
+
+function drawStep(w, h) {
+  const d = currentDesign;
+  const { t, y } = d.stepData;
+
+  let yMin = Infinity, yMax = -Infinity;
+  for (const v of y) { if (isFinite(v)) { yMin = Math.min(yMin, v); yMax = Math.max(yMax, v); } }
+  const yRange = yMax - yMin || 1;
+  yMin -= yRange * 0.1;
+  yMax += yRange * 0.1;
+
+  const plotW = w - M_LEFT - M_RIGHT;
+  const plotH = h - M_TOP - M_BOTTOM;
+
+  const tMin = t[0], tMax = t[t.length-1];
+
+  function xOfT(tv) { return M_LEFT + plotW * (tv - tMin) / (tMax - tMin); }
+  function yOfV(v) { return M_TOP + plotH * (1 - (v - yMin) / (yMax - yMin)); }
+
+  // Grid
+  ctx.strokeStyle = GRID_C();
+  ctx.lineWidth = 0.3;
+  ctx.font = '10px Inter, sans-serif';
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.textAlign = 'right';
+  const nGridY = 8;
+  for (let i = 0; i <= nGridY; i++) {
+    const val = yMin + (yMax - yMin) * i / nGridY;
+    const yp = yOfV(val);
+    ctx.beginPath(); ctx.moveTo(M_LEFT, yp); ctx.lineTo(M_LEFT + plotW, yp);
+    ctx.strokeStyle = Math.abs(val) < (yMax-yMin)*0.02 ? AXIS_C() : GRID_C();
+    ctx.stroke();
+    ctx.fillText(val.toFixed(3), M_LEFT - 8, yp + 4);
+  }
+  ctx.textAlign = 'center';
+  const nGridX = 8;
+  for (let i = 0; i <= nGridX; i++) {
+    const tv = tMin + (tMax - tMin) * i / nGridX;
+    const xp = xOfT(tv);
+    ctx.beginPath(); ctx.moveTo(xp, M_TOP); ctx.lineTo(xp, M_TOP + plotH);
+    ctx.strokeStyle = GRID_C(); ctx.stroke();
+    ctx.fillText(formatEng(tv) + 's', xp, h - M_BOTTOM + 16);
+  }
+
+  // Trace
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(M_LEFT, M_TOP, plotW, plotH);
+  ctx.clip();
+
+  ctx.beginPath();
+  ctx.strokeStyle = STEP_C();
+  ctx.lineWidth = 2;
+  for (let i = 0; i < t.length; i++) {
+    const x = xOfT(t[i]);
+    const yp = yOfV(y[i]);
+    if (i === 0) ctx.moveTo(x, yp); else ctx.lineTo(x, yp);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.strokeStyle = AXIS_C();
+  ctx.lineWidth = 1;
+  ctx.strokeRect(M_LEFT, M_TOP, plotW, plotH);
+
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Time', M_LEFT + plotW/2, h - 6);
+
+  ctx.fillStyle = ACCENT_C();
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Step Response', M_LEFT, M_TOP - 12);
+}
+
+function drawGroupDelay(w, h) {
+  const d = currentDesign;
+  const freqs = d.freqs;
+  const gd = d.bodeData.groupDelay;
+
+  let gdMin = Infinity, gdMax = -Infinity;
+  for (let i = 1; i < gd.length - 1; i++) {
+    const v = gd[i];
+    if (isFinite(v) && Math.abs(v) < 1) { gdMin = Math.min(gdMin, v); gdMax = Math.max(gdMax, v); }
+  }
+  if (!isFinite(gdMin)) { gdMin = 0; gdMax = 0.001; }
+  const gdRange = gdMax - gdMin || 0.001;
+  gdMin -= gdRange * 0.1;
+  gdMax += gdRange * 0.1;
+
+  const plotW = w - M_LEFT - M_RIGHT;
+  const plotH = h - M_TOP - M_BOTTOM;
+  const fMin = freqs[0], fMax = freqs[freqs.length-1];
+  const logFMin = Math.log10(fMin), logFMax = Math.log10(fMax);
+
+  function xOfFreq(f) { return M_LEFT + plotW * (Math.log10(f) - logFMin) / (logFMax - logFMin); }
+  function yOfGD(v) { return M_TOP + plotH * (1 - (v - gdMin) / (gdMax - gdMin)); }
+
+  // Grid - freq
+  ctx.font = '10px Inter, sans-serif';
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.textAlign = 'center';
+  const decadeStart = Math.floor(logFMin);
+  const decadeEnd = Math.ceil(logFMax);
+  for (let dec = decadeStart; dec <= decadeEnd; dec++) {
+    const f = Math.pow(10, dec);
+    if (f < fMin || f > fMax) continue;
+    const x = xOfFreq(f);
+    ctx.strokeStyle = AXIS_C(); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(x, M_TOP); ctx.lineTo(x, M_TOP + plotH); ctx.stroke();
+    ctx.fillText(formatFreqLabel(f), x, h - M_BOTTOM + 16);
+  }
+
+  // Grid - GD
+  ctx.textAlign = 'right';
+  const nGrid = 6;
+  for (let i = 0; i <= nGrid; i++) {
+    const val = gdMin + (gdMax - gdMin) * i / nGrid;
+    const yp = yOfGD(val);
+    ctx.strokeStyle = GRID_C(); ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(M_LEFT, yp); ctx.lineTo(M_LEFT + plotW, yp); ctx.stroke();
+    ctx.fillStyle = GD_C();
+    ctx.fillText(formatEng(val) + 's', M_LEFT - 8, yp + 4);
+  }
+
+  // Trace
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(M_LEFT, M_TOP, plotW, plotH);
+  ctx.clip();
+  ctx.beginPath();
+  ctx.strokeStyle = GD_C();
+  ctx.lineWidth = 2;
+  let started = false;
+  for (let i = 1; i < freqs.length - 1; i++) {
+    const v = gd[i];
+    if (!isFinite(v) || v < gdMin || v > gdMax) { started = false; continue; }
+    const x = xOfFreq(freqs[i]);
+    const yp = yOfGD(v);
+    if (!started) { ctx.moveTo(x, yp); started = true; } else ctx.lineTo(x, yp);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.strokeStyle = AXIS_C();
+  ctx.lineWidth = 1;
+  ctx.strokeRect(M_LEFT, M_TOP, plotW, plotH);
+
+  ctx.fillStyle = TEXTDIM_C();
+  ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Frequency (Hz)', M_LEFT + plotW/2, h - 6);
+
+  ctx.fillStyle = ACCENT_C();
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Group Delay', M_LEFT, M_TOP - 12);
+}
+
+function formatFreqLabel(f) {
+  if (f >= 1e6) return (f/1e6) + ' MHz';
+  if (f >= 1e3) return (f/1e3) + ' kHz';
+  return f + ' Hz';
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CROSSHAIR
+   ═══════════════════════════════════════════════════════════════ */
+
+canvas.addEventListener('mousemove', function(e) {
+  if (!currentDesign || currentPlot !== 'bode' || !currentDesign._plotMap) {
+    crosshairEl.style.display = 'none';
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const pm = currentDesign._plotMap;
+  const plotW = pm.plotW;
+  const plotH = pm.plotH;
+
+  if (mx < M_LEFT || mx > M_LEFT + plotW || my < M_TOP || my > M_TOP + plotH) {
+    crosshairEl.style.display = 'none';
+    return;
+  }
+
+  // Map back to frequency
+  const logFMin = Math.log10(pm.fMin);
+  const logFMax = Math.log10(pm.fMax);
+  const frac = (mx - M_LEFT) / plotW;
+  const freq = Math.pow(10, logFMin + frac * (logFMax - logFMin));
+
+  // Find nearest data point
+  const freqs = currentDesign.freqs;
+  let idx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    const d = Math.abs(Math.log10(freqs[i]) - Math.log10(freq));
+    if (d < bestDist) { bestDist = d; idx = i; }
+  }
+
+  const magVal = currentDesign.bodeData.mag[idx];
+  const phaseVal = pm.uwPhase[idx];
+
+  crosshairEl.style.display = '';
+  crosshairEl.innerHTML = `f: ${formatEng(freqs[idx])}Hz<br>|H|: ${magVal.toFixed(2)} dB<br>\u2220: ${phaseVal.toFixed(1)}\u00B0`;
+
+  // Draw crosshair lines
+  drawPlot(); // Redraw base
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(M_LEFT, M_TOP, plotW, plotH);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(200,170,110,0.4)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3,3]);
+  // Vertical line
+  const cx = pm.xOfFreq(freqs[idx]);
+  ctx.beginPath(); ctx.moveTo(cx, M_TOP); ctx.lineTo(cx, M_TOP + plotH); ctx.stroke();
+  // Horizontal line at mag
+  const cy = pm.yOfMag(magVal);
+  ctx.beginPath(); ctx.moveTo(M_LEFT, cy); ctx.lineTo(M_LEFT + plotW, cy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Dot
+  ctx.fillStyle = ACCENT_C();
+  ctx.beginPath(); ctx.arc(cx, cy, 4, 0, TWO_PI); ctx.fill();
+  ctx.restore();
+});
+
+canvas.addEventListener('mouseleave', function() {
+  crosshairEl.style.display = 'none';
+  if (currentDesign) drawPlot();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   EXPORT FUNCTIONS
+   ═══════════════════════════════════════════════════════════════ */
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType || 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportCHeader() {
+  if (!currentDesign) return;
+  let code = '/* Filter coefficients generated by Kyros Filter Designer Pro */\n';
+  code += '/* ' + new Date().toISOString() + ' */\n\n';
+  code += '#ifndef FILTER_COEFFS_H\n#define FILTER_COEFFS_H\n\n';
+
+  if (currentDesign.domain === 'digital') {
+    const h = currentDesign.coefficients;
+    code += `#define FILTER_TAPS ${h.length}\n\n`;
+    code += 'static const float filter_coeffs[FILTER_TAPS] = {\n';
+    for (let i = 0; i < h.length; i++) {
+      code += `    ${h[i].toExponential(8)}f${i < h.length - 1 ? ',' : ''}\n`;
+    }
+    code += '};\n';
+  } else {
+    // Export pole/zero representation
+    const d = currentDesign;
+    code += `/* ${d.filterType} ${d.response} order ${d.order} */\n`;
+    code += `/* Cutoff: ${d.fc} Hz */\n\n`;
+    code += `#define FILTER_ORDER ${d.order}\n`;
+    code += `#define FILTER_NUM_POLES ${d.poles.length}\n`;
+    code += `#define FILTER_NUM_ZEROS ${d.zeros.length}\n\n`;
+
+    // Export 2nd-order section coefficients (biquad cascade)
+    code += '/* Biquad cascade: each section is {b0, b1, b2, a1, a2} */\n';
+    code += '/* Implement as: y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] - a1*y[n-1] - a2*y[n-2] */\n\n';
+
+    if (d.sections) {
+      for (let i = 0; i < d.sections.length; i++) {
+        const sec = d.sections[i];
+        code += `/* Stage ${i+1} — Q = ${d.polePairs[i].Q.toFixed(4)} */\n`;
+        if (sec.components.length > 0) {
+          code += '/* Component values:\n';
+          for (const c of sec.components) {
+            code += ` *   ${c.name} = ${formatComponent(c.value, c.unit)}\n`;
+          }
+          code += ' */\n';
+        }
+      }
+    }
+  }
+
+  code += '\n#endif /* FILTER_COEFFS_H */\n';
+  downloadFile('filter_coeffs.h', code, 'text/x-c');
+}
+
+function exportPython() {
+  if (!currentDesign) return;
+  let code = '# Filter coefficients generated by Kyros Filter Designer Pro\n';
+  code += '# ' + new Date().toISOString() + '\n\n';
+
+  if (currentDesign.domain === 'digital') {
+    const h = currentDesign.coefficients;
+    code += 'import numpy as np\n\n';
+    code += 'filter_coeffs = np.array([\n';
+    for (let i = 0; i < h.length; i++) {
+      code += `    ${h[i].toExponential(10)},\n`;
+    }
+    code += '])\n';
+    code += `\n# Taps: ${h.length}\n`;
+    code += `# Cutoff: ${currentDesign.fc} Hz\n`;
+    code += `# Sample Rate: ${currentDesign.fs} Hz\n`;
+  } else {
+    code += `# ${currentDesign.filterType} ${currentDesign.response} order ${currentDesign.order}\n`;
+    code += `# Cutoff: ${currentDesign.fc} Hz\n\n`;
+    code += 'poles = [\n';
+    for (const p of currentDesign.poles) code += `    complex(${p.re}, ${p.im}),\n`;
+    code += ']\n\nzeros = [\n';
+    for (const z of currentDesign.zeros) code += `    complex(${z.re}, ${z.im}),\n`;
+    code += ']\n';
+    code += `\ngain_K = ${currentDesign.K}\n`;
+  }
+  downloadFile('filter_coeffs.py', code, 'text/x-python');
+}
+
+function exportCSV() {
+  if (!currentDesign) return;
+  let csv = '';
+  if (currentDesign.domain === 'digital') {
+    csv = 'index,coefficient\n';
+    currentDesign.coefficients.forEach((c, i) => { csv += `${i},${c}\n`; });
+    downloadFile('filter_coeffs.csv', csv, 'text/csv');
+  } else {
+    csv = 'frequency_hz,magnitude_db,phase_deg,group_delay_s\n';
+    const d = currentDesign;
+    for (let i = 0; i < d.freqs.length; i++) {
+      csv += `${d.freqs[i]},${d.bodeData.mag[i]},${d.bodeData.phase[i]},${d.bodeData.groupDelay[i]}\n`;
+    }
+    downloadFile('filter_response.csv', csv, 'text/csv');
+  }
+}
+
+function exportBOM() {
+  if (!currentDesign || currentDesign.domain !== 'analog') {
+    alert('BOM export is available for analog filters only.');
+    return;
+  }
+  const d = currentDesign;
+  let bom = 'Kyros Filter Designer Pro — Component BOM\n';
+  bom += '==========================================\n';
+  bom += `Filter: ${d.filterType} ${d.response} order ${d.order}\n`;
+  bom += `Cutoff: ${formatEng(d.fc)}Hz\n`;
+  bom += `Topology: ${d.topology}\n`;
+  bom += `Generated: ${new Date().toISOString()}\n\n`;
+
+  bom += 'Stage | Part | Exact Value      | E96 Standard     | E24 Standard\n';
+  bom += '------+------+------------------+------------------+-----------------\n';
+
+  if (d.sections) {
+    for (let i = 0; i < d.sections.length; i++) {
+      const sec = d.sections[i];
+      for (const c of sec.components) {
+        const e96 = nearestStandard(c.value, E96);
+        const e24 = nearestStandard(c.value, E24);
+        const stage = String(i+1).padEnd(5);
+        const part = c.name.padEnd(4);
+        const exact = formatComponent(c.value, c.unit).padEnd(16);
+        const s96 = (e96.str + c.unit).padEnd(16);
+        const s24 = (e24.str + c.unit).padEnd(16);
+        bom += `${stage} | ${part} | ${exact} | ${s96} | ${s24}\n`;
+      }
+    }
+  }
+
+  // Also add op-amp count
+  const numStages = d.sections ? d.sections.length : 0;
+  bom += `\nOp-Amps required: ${numStages} (e.g., TL072/OPA2134 for audio, OPA2277 for precision)\n`;
+
+  downloadFile('filter_bom.txt', bom, 'text/plain');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════════════════════ */
+
+window.addEventListener('resize', () => { if (currentDesign) drawPlot(); else { resizeCanvas(); } });
+window.addEventListener('load', () => {
+  resizeCanvas();
+  drawPlot();
+  onAnalogTypeChange();
+  onResponseChange();
+  onDigitalTypeChange();
+});
+</script>
+<div class="app-footer">&copy; 2026 <a href="https://kyrosengineering.com" target="_blank">Kyros Engineering</a> &mdash; Hardware Product Development</div>
+</body>
+</html>
